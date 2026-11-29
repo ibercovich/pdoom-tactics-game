@@ -22,8 +22,8 @@
 <div id="shade"></div>
 <img id="logo" src="../../assets/logo/logo.svg" alt="p(doom) Tactics">
 <div class="t" id="tagline">Lower your p(doom)</div>
-<div class="t" id="where">Play it in your browser</div>
-<div class="t" id="small">Three missions · four machines · one off switch</div>
+<div class="t" id="where">pdoom.cc · free, in your browser</div>
+<div class="t" id="small">Four missions · three men · one off switch</div>
 <div id="fade"></div>
 <script>
   const $ = (id) => document.getElementById(id);
@@ -31,18 +31,18 @@
   // The sign stutters before it holds: [time, brightness].
   const FLICKER = [[0.6, 1], [0.68, 0.1], [0.76, 0.85], [0.84, 0.25], [0.9, 1], [1.5, 1], [1.56, 0.6], [1.62, 1]];
   window.__film = {
-    total: 12.5,
+    total: 16.5,
     step(t) {
       let on = 0;
       for (const [at, v] of FLICKER) if (t >= at) on = v;
       $('logo').style.opacity = on;
-      $('logo').style.transform = `translate(-50%, -50%) scale(${1 + 0.035 * ease(t / 12.5)})`;
+      $('logo').style.transform = `translate(-50%, -50%) scale(${1 + 0.035 * ease(t / 16.5)})`;
       $('bg').style.opacity = 0.9 * ease((t - 0.6) / 2.5);
-      $('bg').style.transform = `scale(${1.06 - 0.05 * (t / 12.5)})`;
-      $('tagline').style.opacity = ease((t - 5.0) / 0.5);
-      $('where').style.opacity = ease((t - 8.0) / 0.6);
-      $('small').style.opacity = ease((t - 8.5) / 0.6);
-      $('fade').style.opacity = ease((t - 11.2) / 1.2);
+      $('bg').style.transform = `scale(${1.06 - 0.05 * (t / 16.5)})`;
+      $('tagline').style.opacity = ease((t - 13.5) / 0.5);
+      $('where').style.opacity = ease((t - 4.8) / 0.6);
+      $('small').style.opacity = ease((t - 5.4) / 0.6);
+      $('fade').style.opacity = ease((t - 15.5) / 1.0);
     },
   };
   const t = new URLSearchParams(location.search).get('t');

@@ -3,159 +3,190 @@
 // together with the sound. Every length is a multiple of half a second: the
 // music is at 120 beats a minute, so every cut lands on a beat.
 //
+// The second trailer (2026-11-29): three men, each in his own voice, and the narrator playing it straight while
+// they undercut him. "Keep it funny", the user said.
+//
 // Framing: the picture shows 30/zoom tiles either side of the camera along
-// each of the map's axes, and beyond the map there is only black. To keep the
-// edge out of a wide shot the camera has to be 32/zoom tiles from every side
-// of the map, which on these maps means zoom 1.4 or more, near the middle.
+// each of the map's axes, and beyond the map is whatever the level draws there.
 //
 // Besides what film.mjs reads, a shot may have:
-//   act            which part of the music it belongs to
-//   vo:  [[t, id]]     the narrator's lines (ids in script.mjs), t seconds into the shot
-//   eli: [[t, text]]   Eliezer's lines, from the game's own recordings
-//   sfx: [[t, kind]]   sounds laid in by music.py: powerdown, clink, alarm, boom, riser
+//   act            which part of the music it belongs to (music.py: cold, hero, tools, montage, world, spotted, title)
+//   vo:  [[t, id]]          the narrator's lines (ids in script.mjs), t seconds into the shot
+//   say: [[t, who, text]]   the men's lines, from the game's own recordings (src/defs/voice.js)
+//   sfx: [[t, kind]]        sounds laid in by music.py: powerdown, clink, alarm, boom, riser
 //
 // The game clips are the real game. Most are moments of the scripted wins that
 // the tests run (levels/<id>.walk.js); the seconds after `walk(` are when in
-// that playthrough the shot begins.
+// that playthrough the shot begins (`npm run sim -- <id> --script=walk --events` lists the moments).
 
 const M1 = 'level=stumbling-agents&brief=0&cards=0';
 const M2 = 'level=trillion-dollar-cluster&brief=0&cards=0';
 const M3 = 'level=covert-ai-projects&brief=0&cards=0';
+const M4 = 'level=china-steals-agent-2&brief=0&cards=0';
 const walk = (level, at) => `${level}&script=walk&warp=${at}`;
 const FPS = 30;
 /** Let the level run for a while before the shot, so the patrols are out on their beats. */
 const roll = (seconds) => `for (let i = 0; i < ${Math.round(seconds * FPS)}; i++) RTT.film.step(1 / ${FPS});`;
-/** A line appears over his head at a moment of the shot (his voice is laid in at the same moment). */
+/** A line appears over the selected man's head at a moment of the shot (his voice is laid in at the same moment). */
 const says = (at, text, color = '#8ff3ff') => `if (n === ${Math.round(at * FPS)}) RTT.renderer.say('player', ${JSON.stringify(text)}, '${color}');`;
 /** Words along the bottom of the picture, clear of the game's own panels. */
 const line = (t0, t1, text) => ({ t0, t1, text, cls: 'low' });
 const quote = (t0, t1, text) => ({ t0, t1, text: `“${text}”`, cls: 'low say' });
-const word = (text) => ({ t0: 0.1, t1: 1.9, text, cls: 'low word', fade: 0.12 });
 const tag = (title, source) => ({ t0: 0.2, t1: 99, text: `${title}<br><i>${source}</i>`, cls: 'tag' });
+/** A man's line: over his head, under the picture, and in his voice. */
+const quip = (at, who, text, until, color) => ({ frame: says(at, text, color), say: [[at, who, text]], captions: [quote(at, until, text)] });
+/**
+ * A staged "spotted": the man is stood in front of a watcher that is looking his way, its mind is made up for it
+ * at a known frame, and he runs. (Nothing in the game is changed: it is a fresh start of the level, rearranged.)
+ */
+const spotted = (enemy, run, at) => ({
+  setup: `{ const s = RTT.state(); const e = s.enemies.find((q) => q.id === '${enemy}'); s.player.x = e.x + Math.cos(e.facing) * 2.6; s.player.y = e.y + Math.sin(e.facing) * 2.6; s.player.crouch = false; s.player.hp = 3; }`,
+  spot: `if (n === ${Math.round((at - 0.25) * FPS)}) RTT.state().enemies.find((q) => q.id === '${enemy}').detect = 0.985;` +
+    `if (n === ${Math.round((at + 0.05) * FPS)}) RTT.cmd({ type: 'move', x: ${run[0]}, y: ${run[1]}, run: true });` +
+    `if (n > ${Math.round(at * FPS)}) RTT.state().player.hp = 3;`,
+});
+
+const sp1 = spotted('s2', [21.5, 22.5], 0.9);
+const sp2 = spotted('s2', [9.5, 18.5], 0.9);
 
 export default [
   // ------------------------------------------------------------ the pitch
   {
-    name: 'open', act: 'cold', seconds: 6, query: M1, hud: false, fadeIn: 1.4, setup: roll(5),
-    cam: [[0, 19.5, 17, 1.9], [6, 26.5, 17, 2.0]],
-    vo: [[1.2, 'helpful']], captions: [line(1.2, 5.5, 'They said the machines would be <b>helpful</b>')],
+    name: 'open', act: 'cold', seconds: 6.5, query: M1, hud: false, fadeIn: 1.4, setup: roll(5),
+    cam: [[0, 19.5, 17, 1.9], [6.5, 26.5, 17, 2.0]],
+    vo: [[0.6, 'world']], captions: [line(0.6, 6.3, 'In a world where the machines get <b>smarter</b> every quarter')],
   },
   {
-    name: 'cluster', act: 'cold', seconds: 4.5, query: M2, hud: false, setup: roll(6),
-    cam: [[0, 26, 22.6, 1.45], [4.5, 31.5, 22.8, 1.52]],
-    vo: [[0.5, 'controlled']], captions: [line(0.5, 4.1, 'They said they could be <b>controlled</b>')],
+    name: 'richer', act: 'cold', seconds: 5, query: M4, hud: false, setup: roll(4),
+    cam: [[0, 22.5, 45.5, 1.55], [5, 27.5, 46.5, 1.65]],
+    vo: [[0.1, 'richer']], captions: [line(0.1, 4.9, 'and the people who build them get <b>richer</b> every quarter')],
   },
   {
-    name: 'hall', act: 'cold', seconds: 4.5, query: M3, hud: false, setup: roll(5),
-    cam: [[0, 29.5, 19.6, 1.65], [4.5, 35, 19.6, 1.8]],
-    vo: [[0.5, 'time']], captions: [line(0.5, 3.9, 'They said we had <b>time</b>')],
+    name: 'three', act: 'cold', seconds: 4.5, query: M3, hud: false, setup: roll(5),
+    cam: [[0, 29.5, 19.6, 1.65], [4.5, 34.5, 19.6, 1.8]],
+    vo: [[0.1, 'three']], captions: [line(0.1, 4.3, '<b>three men</b> will try to stop them')],
   },
-  // -------------------------------------------------------------- the man
+  // ------------------------------------------------------------- the men
   {
-    // On the pavement under the signs, behind the back of the one walking the road.
-    name: 'hero', act: 'hero', seconds: 6.5, query: M1, hud: false,
-    setup: `{ const p = RTT.state().player; p.x = 9.5; p.y = 15.5; } RTT.cmd({ type: 'move', x: 13.2, y: 15.6 });`,
-    frame: says(3.6, 'Your map is my territory.'),
-    cam: [[0, 11.2, 15.9, 2.1], [6.5, 13.0, 15.7, 2.45]],
-    vo: [[0.4, 'one']], eli: [[3.6, 'Your map is my territory.']],
-    captions: [line(0.4, 3.3, 'One man <b>disagreed</b>'), quote(3.6, 6.2, 'Your map is my territory.')],
+    name: 'card_eli', act: 'hero', seconds: 7, page: 'tools/trailer/hero.html', query: 'who=eliezer', wait: 1500,
+    vo: [[0.3, 'saw']], say: [[3.35, 'eliezer', 'I can see how this ends. Going anyway.']], sfx: [[0, 'boom']],
   },
-  // ------------------------------------------------------------ the tools
+  {
+    name: 'card_dan', act: 'hero', seconds: 6.5, page: 'tools/trailer/hero.html', query: 'who=daniel', wait: 1500,
+    vo: [[0.3, 'forecast']], say: [[4.5, 'daniel', 'I did say twenty twenty-seven.']], sfx: [[0, 'boom']],
+  },
+  {
+    name: 'card_jen', act: 'hero', seconds: 6.5, page: 'tools/trailer/hero.html', query: 'who=jensen', wait: 1500,
+    vo: [[0.3, 'chips']], say: [[3.9, 'jensen', 'Guidance raised.']], sfx: [[0, 'boom']],
+  },
+  // ------------------------------------------------------------ the skills
+  {
+    // Jensen strolling up the river bank at the start of his mission.
+    name: 'skills', act: 'tools', seconds: 5.5, query: walk(M3, 2.0), hud: false,
+    cam: [[0, 8.4, 33.5, 2.0], [5.5, 8.7, 29.5, 2.1]],
+    vo: [[0.2, 'skills']], captions: [line(0.2, 5.4, 'each with a very particular set of <b>skills</b>')],
+  },
   {
     name: 'plug', act: 'tools', seconds: 5, query: walk(M1, 5.6),
-    frame: says(3.8, 'Shut it down.'),
+    ...quip(3.8, 'eliezer', 'Shut it down.', 4.9),
     cam: [[0, 10.2, 21.4, 1.9], [5, 10.9, 21.0, 2.15]],
-    vo: [[0.2, 'switch']], eli: [[3.8, 'Shut it down.']], sfx: [[3.9, 'powerdown']],
-    captions: [line(0.2, 3.3, 'Armed with an <b>off switch</b>')],
+    vo: [[0.3, 'offswitch']], sfx: [[3.9, 'powerdown']],
   },
   {
-    name: 'clip', act: 'tools', seconds: 8, query: walk(M1, 49.6),
-    frame: says(3.7, 'Have a paperclip.'),
-    cam: [[0, 34.3, 13.3, 1.75], [3.4, 33.9, 13.0, 1.85], [8, 33.2, 12.6, 2.05]],
-    vo: [[0.3, 'clips']], eli: [[3.7, 'Have a paperclip.']], sfx: [[3.95, 'clink'], [7.5, 'powerdown']],
-    captions: [line(0.3, 3.5, 'a pocket full of <b>paperclips</b>')],
+    name: 'forecast', act: 'tools', seconds: 4.5, query: walk(M2, 23.5),
+    setup: 'RTT.game.ui.forecasting = true; RTT.game.forecastT = 0;',
+    ...quip(1.9, 'daniel', 'Here is what happens next.', 4.4),
+    cam: [[0, 21.5, 11.0, 1.9], [4.5, 24.0, 10.8, 2.0]],
+    vo: [[0.2, 'seer']],
   },
   {
-    name: 'pad', act: 'tools', seconds: 6.5, query: walk(M2, 97.3),
-    frame: says(0.5, 'Some light reading.'),
-    cam: [[0, 22.0, 19.8, 1.8], [6.5, 22.8, 19.5, 2.0]],
-    vo: [[3.0, 'words']], eli: [[0.5, 'Some light reading.']],
-    captions: [line(3.0, 99, 'and <b>660,000</b> words')],
+    name: 'throttle', act: 'tools', seconds: 5.5, query: walk(M3, 8.6),
+    ...quip(2.4, 'jensen', 'Thermal throttling. Classic.', 5.4),
+    cam: [[0, 10.6, 24.2, 2.05], [5.5, 11.4, 23.4, 2.25]],
+    vo: [[0.2, 'jacket']],
   },
   {
-    name: 'padplug', act: 'tools', seconds: 2.5, query: walk(M2, 105.6),
-    cam: [[0, 22.9, 19.5, 2.1], [2.5, 23.1, 19.5, 2.2]],
-    sfx: [[1.57, 'powerdown']],
-    captions: [{ ...line(-1, 2.3, 'and <b>660,000</b> words') }],
+    // The touch: a hand on the Stumbler from behind, and its cone goes grey for good.
+    name: 'update', act: 'tools', seconds: 6, query: walk(M3, 23.4),
+    ...quip(0.6, 'jensen', 'New driver. Do not turn off your machine.', 5.4),
+    cam: [[0, 9.6, 23.4, 2.25], [6, 10.6, 22.8, 2.4]],
   },
   // ----------------------------------------------------------- the montage
   {
-    name: 'sneak', act: 'montage', seconds: 2.5, query: walk(M1, 22.9), hud: false,
-    cam: [[0, 22.6, 16.4, 1.7], [2.5, 24.2, 16.4, 1.8]],
-    vo: [[0.2, 'sneak']], sfx: [[0, 'boom']], captions: [word('Sneak.')],
+    name: 'race', act: 'montage', seconds: 3.5, query: walk(M2, 29.6),
+    ...quip(0.1, 'daniel', 'Race. I advise against it.', 3.3),
+    cam: [[0, 30.0, 10.8, 1.85], [3.5, 34.0, 11.0, 1.95]], sfx: [[0, 'boom']],
   },
   {
-    name: 'distract', act: 'montage', seconds: 2.5, query: walk(M2, 72.9), hud: false,
-    cam: [[0, 15.4, 19.6, 1.7], [2.5, 16.4, 18.2, 1.85]],
-    vo: [[0.2, 'distract']], sfx: [[0, 'boom'], [0.9, 'clink']], captions: [word('Distract.')],
+    name: 'clip', act: 'montage', seconds: 4.5, query: walk(M1, 50.2),
+    ...quip(3.1, 'eliezer', 'Have a paperclip.', 4.4),
+    cam: [[0, 34.0, 13.2, 1.8], [4.5, 33.4, 12.8, 2.0]], sfx: [[0, 'boom'], [3.35, 'clink']],
   },
   {
-    name: 'unplug', act: 'montage', seconds: 3, query: walk(M3, 289.3), hud: false,
-    cam: [[0, 35.0, 27.3, 2.0], [3, 35.2, 27.2, 2.2]],
-    vo: [[0.3, 'unplug']], sfx: [[0, 'boom'], [1.72, 'powerdown']], captions: [word('Unplug.')],
+    // The yard walker is the spy: she takes the box and walks off the site for good.
+    name: 'gift', act: 'montage', seconds: 4.5, query: walk(M3, 41.3),
+    ...quip(1.9, 'jensen', 'This one is on the house.', 4.4),
+    cam: [[0, 21.0, 32.6, 2.05], [4.5, 22.2, 33.8, 2.0]], sfx: [[0, 'boom']],
   },
   {
-    name: 'carry', act: 'montage', seconds: 2, query: walk(M1, 10.2),
-    cam: [[0, 10.2, 21.6, 2.0], [2, 9.9, 22.0, 2.1]],
-    eli: [[0.1, 'Heavier than its weights suggest.']],
-    captions: [quote(0.1, 99, 'Heavier than its weights suggest.')],
+    name: 'slow', act: 'montage', seconds: 3, query: walk(M2, 42.9),
+    ...quip(0.6, 'daniel', 'Slowdown. The good ending.', 2.9),
+    cam: [[0, 24.6, 16.0, 2.0], [3, 25.0, 15.6, 2.15]], sfx: [[0, 'boom']],
   },
   {
-    name: 'breaker', act: 'montage', seconds: 2, query: walk(M1, 30.9),
-    cam: [[0, 33.6, 14.8, 1.6], [2, 34.2, 14.4, 1.7]],
-    sfx: [[0.88, 'powerdown']],
-    captions: [{ ...quote(-1, 0.9, 'Heavier than its weights suggest.') }],
+    name: 'charm', act: 'montage', seconds: 3, query: walk(M3, 112.6),
+    ...quip(0.4, 'jensen', 'Have we met? We should have.', 2.9),
+    cam: [[0, 34.0, 20.6, 2.2], [3, 34.4, 20.8, 2.35]], sfx: [[0, 'boom']],
   },
-  // ---------------------------------------------------------- the missions
+  // ------------------------------------------------------- all three at once
   {
-    // The game's own menu: three mission cards.
-    name: 'world0', act: 'world', seconds: 2, query: 'notes=all', wait: 3000,
-    setup: `document.querySelector('.title-wrap').style.zoom = 1.6; document.querySelector('.foot').style.display = 'none';`,
-    vo: [[0.25, 'missions']], sfx: [[0, 'boom']],
+    name: 'together', act: 'world', seconds: 5.5, query: M4, hud: false, setup: roll(6),
+    cam: [[0, 40.0, 38.0, 1.3], [5.5, 46.0, 40.0, 1.4]],
+    vo: [[0.3, 'together']], sfx: [[0, 'boom']], captions: [tag('China Steals Agent-2', 'AI 2027')],
   },
   {
-    name: 'world1', act: 'world', seconds: 4.5, query: M1, hud: false, setup: roll(3),
-    cam: [[0, 19, 17, 1.9], [4.5, 25, 17, 1.95]],
-    sfx: [[0, 'boom']], captions: [tag('Stumbling Agents', 'AI 2027')],
+    name: 'statue', act: 'world', seconds: 4.5, query: walk(M4, 56.5),
+    say: [[2.35, 'eliezer', 'They even preserved the air gap.']], captions: [quote(2.35, 4.4, 'They even preserved the air gap.')],
+    frame: says(2.35, 'They even preserved the air gap.'),
+    cam: [[0, 25.0, 50.0, 1.75], [4.5, 25.6, 50.6, 1.9]],
   },
   {
-    name: 'world2', act: 'world', seconds: 3, query: M2, hud: false, setup: roll(6),
-    cam: [[0, 25.5, 23, 1.4], [3, 31, 23, 1.45]],
-    sfx: [[0, 'boom']], captions: [tag('Racing to the Trillion-Dollar Cluster', 'Situational Awareness')],
+    // Jensen in honeypot mode, the case in both hands, his guide at his shoulder, past the officials to the lighter.
+    name: 'freight', act: 'world', seconds: 8.5, query: walk(M4, 450.4),
+    ...quip(2.3, 'jensen', 'Three cases. She says I have a future in distribution.', 8.3),
+    cam: [[0, 86.5, 71.0, 1.9], [8.5, 88.5, 71.6, 2.1]],
   },
+  // ----------------------------------------------------------- the bloopers
   {
-    name: 'world3', act: 'world', seconds: 3.5, query: M3, hud: false, setup: roll(6),
-    cam: [[0, 22.5, 22, 1.5], [3.5, 27.5, 22, 1.56]],
-    sfx: [[0, 'boom'], [1.2, 'riser']], captions: [tag('Covert AI Projects', 'AI 2040: Plan A')],
-  },
-  // ----------------------------------------------------------------- a gag
-  {
-    // Staged: he is stood in front of the Stumbler on the corner, and its mind is made up for it at a known frame.
-    name: 'spotted', act: 'spotted', seconds: 5, query: M1,
+    // As in the first trailer: stood in front of the Stumbler on the corner, its mind made up at a known frame.
+    name: 'spotted', act: 'spotted', seconds: 4.5, query: M1,
     setup: `{ const s = RTT.state(); s.player.x = 15.5; s.player.y = 20.5; s.player.hp = 3; }`,
     frame:
       `if (n === 42) RTT.state().enemies[0].detect = 0.985;` +
       `if (n === 47) RTT.cmd({ type: 'move', x: 9.5, y: 26.5, run: true });` +
       says(2.3, 'Damn you, Dario!', '#ffb3b3') +
       `if (n > 47) RTT.state().player.hp = 3;`,
-    cam: [[0, 13.6, 20.8, 1.75], [1.5, 13.6, 20.8, 1.8], [5, 11.2, 24, 1.65]],
-    // The alarm sounds, and stops, before he speaks: laid over each other, neither could be made out.
-    eli: [[2.3, 'Damn you, Dario!']], sfx: [[1.45, 'alarm']],
-    captions: [quote(2.3, 4.7, 'Damn you, Dario!')],
+    cam: [[0, 13.6, 20.8, 1.75], [1.5, 13.6, 20.8, 1.8], [4.5, 11.6, 23.6, 1.65]],
+    say: [[2.3, 'eliezer', 'Damn you, Dario!']], sfx: [[1.45, 'alarm']],
+    captions: [quote(2.3, 4.4, 'Damn you, Dario!')],
+  },
+  {
+    name: 'jacket', act: 'spotted', seconds: 5.5, query: M3, setup: sp1.setup,
+    frame: sp1.spot + says(1.2, 'I am running. In this jacket.', '#ffb3b3'),
+    cam: [[0, 12.4, 22.6, 2.2], [2.5, 15.5, 22.6, 2.05], [5.5, 19.8, 22.6, 1.95]],
+    say: [[1.2, 'jensen', 'I am running. In this jacket.']], captions: [quote(1.2, 5.4, 'I am running. In this jacket.')],
+  },
+  {
+    name: 'median', act: 'spotted', seconds: 3.5, query: M2, setup: sp2.setup,
+    frame: sp2.spot + says(1.1, 'That was not the median case.', '#ffb3b3'),
+    cam: [[0, 16.6, 18.6, 2.2], [3.5, 13.0, 18.6, 2.0]],
+    say: [[1.1, 'daniel', 'That was not the median case.']], captions: [quote(1.1, 3.4, 'That was not the median case.')],
   },
   // --------------------------------------------------------------- the title
   {
-    name: 'title', act: 'title', seconds: 12.5, page: 'tools/trailer/card.html', wait: 1800,
-    vo: [[0.9, 'title'], [8.1, 'now']], eli: [[5.2, 'Gotta lower that p(doom).']], sfx: [[0.6, 'boom']],
+    name: 'title', act: 'title', seconds: 16.5, page: 'tools/trailer/card.html', wait: 1800,
+    // The last gag, in order: where to play it; Jensen's sales pitch; the narrator, flat; Eliezer, with the tagline.
+    vo: [[0.9, 'title'], [4.7, 'now'], [11.9, 'free']], sfx: [[0.6, 'boom']],
+    say: [[8.5, 'jensen', 'The more you buy, the more you save.'], [13.5, 'eliezer', 'Gotta lower that p(doom).']],
   },
 ];

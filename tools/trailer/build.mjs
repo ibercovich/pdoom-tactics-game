@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { NARRATION, NARRATOR } from './script.mjs';
 import shots from './shots.mjs';
-import { voiceId } from '../../src/defs/voice.js';
+import { voiceId, lineId } from '../../src/defs/voice.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
@@ -93,10 +93,11 @@ function cues() {
       const file = join(voDir, `${id}.wav`);
       out.lines.push({ who: 'narrator', id, t: +(t + at).toFixed(3), file, dur: existsSync(file) ? duration(file) : 0, shot: s.name, text: NARRATION[id][0] });
     }
-    for (const [at, text] of s.eli || []) {
-      const c = eli[voiceId(text)];
-      if (!c) throw new Error(`Eliezer has no recording of "${text}"`);
-      out.lines.push({ who: 'eliezer', id: voiceId(text), t: +(t + at).toFixed(3), file: join(root, 'assets', 'voice', c.src), dur: c.dur, shot: s.name, text });
+    // The men's lines are the game's own recordings: `eli` is Eliezer's, `say` anybody's ([t, who, text]).
+    for (const [at, who, text] of [...(s.eli || []).map(([at, text]) => [at, 'eliezer', text]), ...(s.say || [])]) {
+      const c = eli[lineId(text, who)];
+      if (!c) throw new Error(`${who} has no recording of "${text}"`);
+      out.lines.push({ who, id: lineId(text, who), t: +(t + at).toFixed(3), file: join(root, 'assets', 'voice', c.src), dur: c.dur, shot: s.name, text });
     }
     for (const [at, kind] of s.sfx || []) out.hits.push({ t: +(t + at).toFixed(3), kind });
     t += s.seconds;
@@ -111,7 +112,7 @@ function printCues(c) {
     console.log(`${s.start.toFixed(1).padStart(6)}  ${s.name.padEnd(12)} ${String(s.seconds).padStart(4)}s`);
     for (const l of c.lines.filter((q) => q.shot === s.name)) {
       const over = l.t + l.dur - (s.start + s.seconds);
-      console.log(`${' '.repeat(8)}${l.t.toFixed(2).padStart(6)} +${l.dur.toFixed(2)}s  ${l.who === 'eliezer' ? 'ELIEZER ' : 'NARRATOR'}  ${l.text}${over > 0.25 ? `   <-- runs ${over.toFixed(2)}s past the cut` : ''}`);
+      console.log(`${' '.repeat(8)}${l.t.toFixed(2).padStart(6)} +${l.dur.toFixed(2)}s  ${l.who.toUpperCase().padEnd(8)}  ${l.text}${over > 0.25 ? `   <-- runs ${over.toFixed(2)}s past the cut` : ''}`);
     }
   }
   const clash = c.lines.filter((l, i) => i && c.lines[i - 1].t + c.lines[i - 1].dur > l.t + 0.05);
@@ -160,7 +161,7 @@ function cut() {
   parts.push('[1:a]aresample=48000,aformat=channel_layouts=stereo[m]');
   parts.push('[m][key]sidechaincompress=threshold=0.012:ratio=10:attack=25:release=380:makeup=1[ducked]');
   // Brought to the loudness the web expects (-15 LUFS), with a ceiling, and faded out at the end.
-  parts.push(`[ducked][speech]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-15:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false,atrim=0:${c.total},afade=t=out:st=${(c.total - 1.2).toFixed(2)}:d=1.2[a]`);
+  parts.push(`[ducked][speech]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-15:TP=-2:LRA=11,alimiter=limit=0.76:level=false,atrim=0:${c.total},afade=t=out:st=${(c.total - 1.2).toFixed(2)}:d=1.2[a]`);
   mkdirSync(dirname(FINAL), { recursive: true });
   // The clips are kept nearly lossless; the finished film is encoded once, at a size that can be posted.
   run('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', parts.join(';'), '-map', '0:v', '-map', '[a]',

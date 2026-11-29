@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>p(doom) Tactics: a hero's card</title>
+<!--
+  The trailer's introduction of each man: his portrait in the HUD's bezel over his mission's picture, his name,
+  what he did, and his p(doom), which the card plays for a joke: Eliezer's keeps gaining nines, Daniel's cannot
+  settle, and Jensen's is zero with the guidance raised. ?who=eliezer|daniel|jensen. Like card.html it is a
+  picture of a moment: __film.step(t) sets everything from the time (open with &t=3 to look at one moment).
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: Menlo, Consolas, monospace; }
+  #bg { position: fixed; inset: -5%; background: center / cover no-repeat; filter: saturate(0.8) brightness(0.55) blur(1px); }
+  #shade { position: fixed; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.55) 48%, rgba(0, 0, 0, 0.25) 100%); }
+  #frame { position: fixed; left: 9vw; top: 50%; width: 30vh; height: 30vh; transform: translateY(-50%); }
+  #face { position: absolute; inset: 16%; background: center / cover no-repeat; border-radius: 2px; }
+  #bezel { position: absolute; inset: 0; background: url(../../assets/hud/hud_bezel.png) center / 100% 100% no-repeat; filter: drop-shadow(0 0.6vh 1.2vh rgba(0, 0, 0, 0.8)); }
+  #text { position: fixed; left: calc(9vw + 36vh); right: 6vw; top: 50%; transform: translateY(-50%); color: #eaf7ff; }
+  #name { font-size: 9vh; font-weight: 700; letter-spacing: 0.24em; color: #8ff3ff; text-shadow: 0 0 2.5vh rgba(40, 224, 255, 0.35); white-space: nowrap; }
+  #role { margin-top: 1.6vh; font-size: 2.6vh; letter-spacing: 0.42em; color: #c8d6e2; text-transform: uppercase; }
+  #meter { margin-top: 5vh; display: flex; align-items: baseline; gap: 2.4vh; }
+  #meter .k { font-size: 2.4vh; letter-spacing: 0.3em; color: #6f8499; }
+  #doom { font-size: 7.4vh; font-weight: 700; letter-spacing: 0.06em; color: #ffb020; text-shadow: 0 0 2vh rgba(255, 176, 32, 0.45); font-variant-numeric: tabular-nums; }
+  #note { margin-top: 1.4vh; font-size: 2.2vh; letter-spacing: 0.34em; color: #ff3bd0; text-transform: uppercase; min-height: 3vh; }
+  #stamp { position: fixed; right: 9vw; bottom: 16vh; padding: 1.2vh 2.4vh; border: 0.5vh solid #ffb020; color: #ffb020; font-size: 4vh; font-weight: 700; letter-spacing: 0.3em;
+    transform: rotate(-9deg) scale(2); opacity: 0; text-shadow: 0 0 1.5vh rgba(255, 176, 32, 0.5); box-shadow: 0 0 2vh rgba(255, 176, 32, 0.3); }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 1; }
+</style>
+<div id="bg"></div>
+<div id="shade"></div>
+<div id="frame"><div id="face"></div><div id="bezel"></div></div>
+<div id="text">
+  <div id="name"></div>
+  <div id="role"></div>
+  <div id="meter"><span class="k">P(DOOM)</span><span id="doom"></span></div>
+  <div id="note"></div>
+</div>
+<div id="stamp"></div>
+<div id="fade"></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const ease = (k) => (k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k));
+  const HEROES = {
+    eliezer: {
+      name: 'ELIEZER', role: 'saw it coming', face: 'portrait.jpg', bg: 'brief_stumbling.jpg',
+      // One more nine every few frames, for as long as the card lasts.
+      doom: (t) => (t < 1.2 ? '' : '99.' + '9'.repeat(Math.min(14, 1 + Math.floor((t - 1.2) / 0.32))) + '%'),
+      note: (t) => (t > 3.6 ? 'and climbing' : ''),
+    },
+    daniel: {
+      name: 'DANIEL', role: 'forecast it. to the month.', face: 'portrait_daniel.jpg', bg: 'brief_cluster.jpg',
+      // It will not sit still: his own range, until it settles where he put it.
+      doom: (t) => (t < 1.2 ? '' : t < 3.2 ? [50, 70, 60, 70, 55, 70, 65][Math.floor((t - 1.2) / 0.28) % 7] + '%' : '70%'),
+      note: (t) => (t > 3.2 ? '± 20, ask me in probabilities' : ''),
+    },
+    jensen: {
+      name: 'JENSEN', role: 'sold them the chips', face: 'portrait_jensen.jpg', bg: 'brief_covert.jpg',
+      doom: (t) => (t < 1.2 ? '' : '0%'),
+      note: () => '',
+      stamp: { at: 3.9, text: 'GUIDANCE RAISED' },
+    },
+  };
+  const who = new URLSearchParams(location.search).get('who') || 'eliezer';
+  const H = HEROES[who];
+  $('bg').style.backgroundImage = `url(../../assets/ui/${H.bg})`;
+  $('face').style.backgroundImage = `url(../../assets/ui/${H.face})`;
+  $('role').textContent = H.role;
+  if (H.stamp) $('stamp').textContent = H.stamp.text;
+  window.__film = {
+    step(t) {
+      $('fade').style.opacity = 1 - ease(t / 0.35);
+      $('bg').style.transform = `scale(${1.02 + 0.03 * (t / 6)}) translateX(${-1.2 * (t / 6)}vw)`;
+      const inn = ease((t - 0.15) / 0.45);
+      $('frame').style.transform = `translateY(-50%) translateX(${(1 - inn) * -6}vw)`;
+      $('frame').style.opacity = inn;
+      // The name comes up a letter at a time, like a terminal.
+      $('name').textContent = H.name.slice(0, Math.max(0, Math.floor((t - 0.35) / 0.06)));
+      $('role').style.opacity = ease((t - 0.8) / 0.4);
+      $('meter').style.opacity = ease((t - 1.1) / 0.2);
+      $('doom').textContent = H.doom(t);
+      $('note').textContent = H.note(t);
+      if (H.stamp) {
+        const k = ease((t - H.stamp.at) / 0.18);
+        $('stamp').style.opacity = k;
+        $('stamp').style.transform = `rotate(-9deg) scale(${2 - k})`;
+      }
+    },
+  };
+  const t = new URLSearchParams(location.search).get('t');
+  if (t !== null) window.__film.step(+t);
+</script>

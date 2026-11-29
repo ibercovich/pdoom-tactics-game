@@ -69,7 +69,10 @@ for (const f of wanted) {
     if (!existsSync(web) || statSync(web).mtimeMs < statSync(src).mtimeMs) {
       console.log('site: encoding a smaller trailer for the web (ffmpeg)...');
       mkdirSync(dirname(web), { recursive: true });
-      const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', src, '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-maxrate', '2050k', '-bufsize', '4100k',
+      // A bitrate ceiling that fits the film into 22 MiB whatever its length (the second trailer runs 130 s).
+      const seconds = parseFloat(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], { encoding: 'utf8' }).stdout) || 90;
+      const kbps = Math.floor((22 * 8 * 1048576) / seconds / 1000) - 128;
+      const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', src, '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-maxrate', `${kbps}k`, '-bufsize', `${2 * kbps}k`,
         '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', web], { stdio: 'inherit' });
       if (r.status !== 0) fail('ffmpeg could not encode the trailer (is it installed?)');
     }
