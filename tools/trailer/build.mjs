@@ -6,6 +6,7 @@
 //   node tools/trailer/build.mjs film       only the pictures (the dev server must be running)   [--only=shot,shot]
 //   node tools/trailer/build.mjs cut        only the music, the mix and the final file
 //   node tools/trailer/build.mjs times      print the cue sheet: when every shot and every line falls
+//   node tools/trailer/build.mjs x          a copy for X that opens on the thumbnail (X takes the first frame as the cover)
 //   --force redoes a step's work even where it is already there.
 //
 // The pictures are in shots.mjs and the narrator's words in script.mjs. The
@@ -170,7 +171,25 @@ function cut() {
   console.log(`\nwrote ${FINAL.replace(root + '/', '')}  (${duration(FINAL).toFixed(1)}s)`);
 }
 
-if (cmd === 'vo') await narration();
+// ------------------------------------------------------------ for X
+
+/**
+ * trailer/pdoom-tactics-trailer-x.mp4: the same film for posting on X, which uses a video's first frame as its
+ * cover and offers no way to choose another. The film opens on a fade from black, so this copy opens instead on the
+ * thumbnail (trailer/poster.jpg) for 0.4 s; the sound is moved back by the same. (Not in git: remake it from these.)
+ */
+function forX() {
+  const out = join(root, 'trailer', 'pdoom-tactics-trailer-x.mp4');
+  const lead = 0.4;
+  run('ffmpeg', ['-y', '-loglevel', 'error', '-loop', '1', '-framerate', String(FPS), '-t', String(lead), '-i', join(root, 'trailer', 'poster.jpg'), '-i', FINAL,
+    '-filter_complex', `[0:v]scale=1920:1080:in_range=pc:out_range=tv,setsar=1,format=yuv420p[p];[1:v]setsar=1,format=yuv420p[f];[p][f]concat=n=2:v=1:a=0[v];[1:a]adelay=${lead * 1000}:all=1[a]`,
+    '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '20', '-maxrate', '8000k', '-bufsize', '16000k',
+    '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', out]);
+  console.log(`wrote ${out.replace(root + '/', '')}  (${duration(out).toFixed(1)}s)`);
+}
+
+if (cmd === 'x') forX();
+else if (cmd === 'vo') await narration();
 else if (cmd === 'film') film();
 else if (cmd === 'times') printCues(cues());
 else if (cmd === 'cut') cut();
@@ -180,6 +199,6 @@ else if (cmd === 'all') {
   printCues(cues());
   cut();
 } else {
-  console.error('usage: node tools/trailer/build.mjs [vo | film | cut | times] [--force] [--only=shot,shot]');
+  console.error('usage: node tools/trailer/build.mjs [vo | film | cut | times | x] [--force] [--only=shot,shot]');
   process.exit(2);
 }
