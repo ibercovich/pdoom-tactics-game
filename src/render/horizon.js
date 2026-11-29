@@ -55,13 +55,18 @@ export class FieldHorizon {
     if (loX >= 0 && loY >= 0 && hiX <= this.W && hiY <= this.H) return;
     g.save();
     g.transform(HW, HH, -HW, HH, 0, 0);
+    // Join touching runs before rasterizing so an uninterrupted field or sea
+    // has the same pixels whichever corner supplied the cached terrain.
+    const land = new Path2D(), water = new Path2D();
     for (const { sea, rect: [x0, y0, x1, y1] } of this.edges) {
       const x = Math.max(x0, loX), y = Math.max(y0, loY);
       const w = Math.min(x1, hiX) - x, h = Math.min(y1, hiY) - y;
-      if (w <= 0 || h <= 0) continue;
-      g.fillStyle = sea ? this.water : this.field;
-      g.fillRect(x, y, w, h);
+      if (w > 0 && h > 0) (sea ? water : land).rect(x, y, w, h);
     }
+    g.fillStyle = this.field;
+    g.fill(land);
+    g.fillStyle = this.water;
+    g.fill(water);
     if (this.bank && loX < this.bank.x + 2 && hiX > this.bank.x - 2) {
       // Only the far side meanders. The playable bank follows the rule grid.
       const shoreline = y => this.shoreline(y);
@@ -80,6 +85,7 @@ export class FieldHorizon {
     }
     this.nearBank(g, loX, hiX, loY, hiY, false);
     g.restore();
+    this.panels?.paint(g, loX, loY, hiX, hiY);
     this.campus?.paintGround(g, v);
   }
 
@@ -174,7 +180,8 @@ export class FieldHorizon {
           materials === 1 && !nearBank ? 'sea' + ((i % 3 + 3) % 3) + ((j % 3 + 3) % 3) : i + ',' + j;
         const view = { x0: x, y0: y, x1: x + size, y1: y + size };
         const railway = this.rail?.intersects(view);
-        const unique = railway || this.campus?.intersects(view);
+        const unique = railway || this.campus?.intersects(view) ||
+          (materials === 2 && this.panels?.nearEdge(lx, ly, hx, hy));
         const cache = unique ? (this.detailTiles ??= new Map()) : this.farTiles;
         const tileKey = unique ? i + ',' + j : key;
         let tile = cache.get(tileKey);

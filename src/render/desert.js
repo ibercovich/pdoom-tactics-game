@@ -118,10 +118,11 @@ export function equipmentPad(g, cx, cy, [w, h], stone) {
   }
 }
 
-export function solarField(assets, sand) {
+const fieldShade = 'rgba(15,22,32,.24)';
+
+export function solarGround(sand) {
   const atlas = makeCanvas(32 * HW, 32 * HH);
   const g = atlas.getContext('2d');
-  const panel = assets.props.gulf_panel;
   g.setTransform(HW, HH, -HW, HH, 0, 0);
   g.fillStyle = sand;
   g.fillRect(-48, -48, 96, 96);
@@ -136,25 +137,63 @@ export function solarField(assets, sand) {
     g.fillRect(-32, lane + 14.38, 80, 0.05);
   }
   g.resetTransform();
-  if (panel) {
-    for (let j = -32; j < 32; j++) {
-      const row = (j + 32) % 16;
-      if (row > 12 || row % 3 !== 0) continue;
-      for (let i = -8; i < 40; i += 2) {
-        if ((i + 16) % 16 >= 12) continue;
-        const x = isoX(i + 1, j + 0.5);
-        const y = isoY(i + 1, j + 0.5);
-        g.fillStyle = 'rgba(20,22,29,.35)';
-        g.beginPath();
-        g.ellipse(x - 8, y + 4, panel.w * 0.38, 7, 0.37, 0, Math.PI * 2);
-        g.fill();
-        g.drawImage(panel.img, x - panel.w / 2, y - panel.h * (1 + panel.foot), panel.w, panel.h);
-      }
-    }
-  }
-  g.fillStyle = 'rgba(15,22,32,.24)';
+  g.fillStyle = fieldShade;
   g.fillRect(0, 0, atlas.width, atlas.height);
   const field = g.createPattern(atlas, 'repeat');
   field.setTransform(new DOMMatrix([1 / (2 * HW), -1 / (2 * HW), 1 / (2 * HH), 1 / (2 * HH), 0, 0]));
   return field;
+}
+
+// Stamp complete tables into the ground chunks. Both chunks that share a
+// table decide whether it fits using the same world coordinates.
+export class SolarPanels {
+  constructor(panel, horizon) {
+    const { w, h, foot } = panel;
+    this.top = -h * (1 + foot);
+    this.stamp = makeCanvas(w, h);
+    const g = this.stamp.getContext('2d');
+    g.fillStyle = 'rgba(20,22,29,.35)';
+    g.beginPath();
+    g.ellipse(w / 2 - 8, 4 - this.top, w * 0.38, 7, 0.37, 0, Math.PI * 2);
+    g.fill();
+    g.drawImage(panel.img, 0, 0, w, h);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = fieldShade;
+    g.fillRect(0, 0, this.stamp.width, this.stamp.height);
+
+    // Inverse-project the stamp's four corners. Its extents on the two
+    // world axes are identical because it is centred horizontally.
+    this.min = (this.top / HH - this.stamp.width / (2 * HW)) / 2;
+    this.max = ((this.top + this.stamp.height) / HH + this.stamp.width / (2 * HW)) / 2;
+    this.obstacles = [
+      [0, 0, horizon.W, horizon.H],
+      ...horizon.edges.filter(edge => edge.sea).map(edge => edge.rect),
+      ...(horizon.campus?.bounds || []),
+    ];
+  }
+
+  obstructed(x0, y0, x1, y1) {
+    return this.obstacles.some(([a, b, c, d]) => x0 < c && x1 > a && y0 < d && y1 > b);
+  }
+
+  // A neighbouring shore or yard can suppress a table that would extend
+  // into an otherwise all-field chunk. Those chunks need their own cache key.
+  nearEdge(x0, y0, x1, y1) {
+    const span = this.max - this.min;
+    return this.obstructed(x0 - span, y0 - span, x1 + span, y1 + span);
+  }
+
+  paint(g, x0, y0, x1, y1) {
+    const firstI = 2 * Math.ceil((x0 - this.max - 1) / 2);
+    for (let j = Math.ceil(y0 - this.max - 0.5); j + 0.5 + this.min < y1; j++) {
+      const row = j & 15;
+      if (row > 12 || row % 3 !== 0) continue;
+      for (let i = firstI; i + 1 + this.min < x1; i += 2) {
+        if ((i & 15) >= 12) continue;
+        const x = i + 1, y = j + 0.5;
+        if (this.obstructed(x + this.min, y + this.min, x + this.max, y + this.max)) continue;
+        g.drawImage(this.stamp, isoX(x, y) - this.stamp.width / 2, isoY(x, y) + this.top);
+      }
+    }
+  }
 }
