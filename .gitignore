@@ -3,3 +3,6 @@ assets/raw
 .DS_Store
 shots
 .play
+.env
+assets/voice/audition
+trailer/build

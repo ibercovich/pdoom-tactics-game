@@ -6,6 +6,8 @@
 import { GROUND, BLOCKS } from '../defs/tiles.js';
 import { HW, HH, fromIso, makeCanvas } from './iso.js';
 import { hash2, vnoise, clamp, lerp } from '../sim/util.js';
+import { layoutBuildings } from './buildings.js';
+import { layoutWalls, quarterGround, AE, AW, AS, AN } from './walls.js';
 
 const CS = 512; // chunk size in iso pixels
 const MR = 8; // mask pixels per tile
@@ -146,13 +148,27 @@ export class Ground {
     world(g);
     const e = 0.012;
     const organic = new Set();
+    const walls = layoutWalls(this.level);
     for (let j = j0; j < j1; j++) {
       const row = json.ground[j];
       let i = i0;
       while (i < i1) {
+        if (walls.arms[j * W + i]) {
+          // Under a thin wall or a door, each side of the tile takes the floor of that side.
+          for (const dx of [-1, 1]) {
+            for (const dy of [-1, 1]) {
+              const q = GROUND[quarterGround(this.level, walls, i, j, dx, dy)] || GROUND['.'];
+              if (q.organic) organic.add(quarterGround(this.level, walls, i, j, dx, dy));
+              g.fillStyle = this.pattern(q.tex);
+              g.fillRect(i + (dx > 0 ? 0.5 : 0) - e, j + (dy > 0 ? 0.5 : 0) - e, 0.5 + 2 * e, 0.5 + 2 * e);
+            }
+          }
+          i++;
+          continue;
+        }
         const ch = row[i];
         let k = i + 1;
-        while (k < i1 && row[k] === ch) k++;
+        while (k < i1 && row[k] === ch && !walls.arms[j * W + k]) k++;
         const def = GROUND[ch] || GROUND['.'];
         if (def.organic) organic.add(ch);
         g.fillStyle = this.pattern(def.tex);
@@ -250,13 +266,40 @@ export class Ground {
     world(sc);
     sc.fillStyle = '#000';
     let any = false;
+    const lay = layoutBuildings(this.level);
     for (let j = Math.max(0, j0 - 5); j < j1; j++) {
       for (let i = i0; i < Math.min(W, i1 + 3); i++) {
         const b = BLOCKS[json.blocks[j][i]];
         if (!b || b.shape !== 'box') continue;
+        if (b.thin) {
+          const m = walls.arms[j * W + i];
+          const lo = 0.5 - b.thin / 2;
+          const hi = 0.5 + b.thin / 2;
+          const sx = SHADOW_DX * b.h;
+          const sy = SHADOW_DY * b.h;
+          const arms = [];
+          if (m & AN) arms.push([lo, 0, hi, hi]);
+          if (m & AW) arms.push([0, lo, hi, hi]);
+          if (m & AE) arms.push([lo, lo, 1, hi]);
+          if (m & AS) arms.push([lo, lo, hi, 1]);
+          for (const [x0, y0, x1, y1] of arms) {
+            sc.beginPath();
+            sc.moveTo(i + x0, j + y0);
+            sc.lineTo(i + x1, j + y0);
+            sc.lineTo(i + x1, j + y1);
+            sc.lineTo(i + x1 + sx, j + y1 + sy);
+            sc.lineTo(i + x0 + sx, j + y1 + sy);
+            sc.lineTo(i + x0 + sx, j + y0 + sy);
+            sc.closePath();
+            sc.fill();
+          }
+          any = true;
+          continue;
+        }
         const inset = b.inset || 0;
-        const dx = SHADOW_DX * b.h;
-        const dy = SHADOW_DY * b.h;
+        const tall = Math.min(lay.h[j * W + i] || b.h, 7.5); // the tallest towers would black out the street
+        const dx = SHADOW_DX * tall;
+        const dy = SHADOW_DY * tall;
         const ax = i + inset;
         const ay = j + inset;
         const bx = i + 1 - inset;

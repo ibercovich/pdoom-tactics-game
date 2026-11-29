@@ -38,20 +38,23 @@ export function bark(w, id, text, kind = '') {
 }
 
 function investigate(w, e, x, y, reason, ref = null) {
+  // It says "?" when something first catches its attention, not every time what it is looking at moves.
+  const fresh = e.state !== 'investigate';
   setState(e, 'investigate');
   e.tx = x;
   e.ty = y;
   e.reason = reason;
   e.ref = ref;
-  bark(w, e.id, '?', 'curious');
+  if (fresh) bark(w, e.id, '?', 'curious');
 }
 
 function distract(w, e, x, y, dur) {
+  const fresh = e.state !== 'distracted';
   setState(e, 'distracted');
   e.tx = x;
   e.ty = y;
   e.dur = dur;
-  bark(w, e.id, '?', 'curious');
+  if (fresh) bark(w, e.id, '?', 'curious');
 }
 
 /** A sound at a point. Machines within the radius react according to its kind. */
@@ -338,6 +341,13 @@ export function stepEnemy(w, e, dt) {
           investigate(w, e, it.x, it.y, 'pad', it.id);
           break;
         }
+        // A paperclip it did not hear land is still a paperclip: one that
+        // collects them goes to any it sees lying about. (Once it has stood
+        // over one and failed to reach it, it leaves that one alone.)
+        if (it.type === 'clip' && K.lure === 'follow' && !it.dull && seeLevel(w, e, it.x, it.y) === 2) {
+          investigate(w, e, it.x, it.y, 'clip', it.id);
+          break;
+        }
       }
     }
   }
@@ -401,7 +411,7 @@ export function stepEnemy(w, e, dt) {
             if (clip && dist(e.x, e.y, clip.x, clip.y) < 1.3) {
               s.items = s.items.filter((it) => it !== clip);
               bark(w, e.id, '+1 paperclip', 'loop');
-            }
+            } else if (clip) clip.dull = true;
           }
           if (e.reason === 'body') {
             setState(e, 'search');

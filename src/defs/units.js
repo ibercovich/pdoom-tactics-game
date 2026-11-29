@@ -37,6 +37,12 @@ export const SKILLS = {
 };
 
 /**
+ * Does he carry this weapon on this mission? `skills` on the player says which;
+ * a state saved before weapons could be held back has no list, meaning all of them.
+ */
+export const hasSkill = (p, name) => !p.skills || !!p.skills[name];
+
+/**
  * range/fov/near: the view cone. Inside near*range everything is seen; beyond
  * it only a standing figure is.
  * detect: seconds to notice a figure at the far edge of the cone.

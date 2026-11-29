@@ -11,7 +11,7 @@ import { Assets } from '../render/assets.js';
 import { Renderer } from '../render/renderer.js';
 import { isoX, isoY } from '../render/iso.js';
 import { GROUND, BLOCKS, EMPTY } from '../defs/tiles.js';
-import { ENEMY } from '../defs/units.js';
+import { ENEMY, SKILLS } from '../defs/units.js';
 import { blankLevel, normalizeLevel, serializeLevel } from '../sim/level.js';
 import { checkLevel } from '../sim/check.js';
 import { createWorld } from '../sim/world.js';
@@ -196,7 +196,8 @@ function swatchFor(layer, ch) {
     const def = BLOCKS[ch];
     let s = null;
     try {
-      if (def.shape === 'box') s = renderer.art.box(def, false, false, 0, 0, def.variants ? 1 : 0);
+      if (def.thin) s = renderer.art.thinWall(def, 3, 0, 0);
+      else if (def.shape === 'box') s = renderer.art.box(def, false, false, 0, 0, def.variants ? 1 : 0);
       else if (def.shape === 'prop') s = renderer.art.prop(def, 0, !!def.mirror);
       else if (def.shape === 'fence') s = renderer.art.fence(def, 3);
     } catch {
@@ -396,6 +397,11 @@ function renderInspector() {
   if (e.type === 'player') {
     form.appendChild(field('facing °', e.facing, set('facing'), { type: 'number', step: 15 }));
     form.appendChild(field('EMP rounds', e.emp, set('emp'), { type: 'number' }));
+    form.appendChild(field(`weapons carried (blank: all of ${Object.keys(SKILLS).join(', ')})`, (e.skills || []).join(', '), (v) => {
+      const list = String(v || '').split(/[\s,]+/).filter((k) => SKILLS[k]);
+      if (list.length) e.skills = list;
+      else delete e.skills;
+    }, { wide: true }));
     hint('facing: 0 is down-right on screen, 90 down-left, 180 up-left, 270 up-right.');
   } else if (e.type === 'enemy') {
     form.appendChild(field('kind', e.kind, (v) => (e.kind = v), { options: Object.keys(ENEMY), rerender: true }));
@@ -469,6 +475,10 @@ function renderInspector() {
     form.appendChild(field('width', e.w, (v) => (e.w = Math.max(1, v || 1)), { type: 'number' }));
     form.appendChild(field('height', e.h, (v) => (e.h = Math.max(1, v || 1)), { type: 'number' }));
     form.appendChild(field('kind', e.kind || '', set('kind'), { options: ['', 'exit'] }));
+    form.appendChild(field('explains weapon here', e.teach || '', (v) => {
+      if (v) e.teach = v;
+      else delete e.teach;
+    }, { options: ['', ...Object.keys(SKILLS)] }));
     form.appendChild(field('says', e.say, set('say'), { area: true, wide: true, rows: 4 }));
     form.appendChild(field('speaker', e.who || 'eliezer', (v) => (e.who = v), { options: ['eliezer', 'hint'] }));
     form.appendChild(field('needs flag', e.requires, set('requires')));

@@ -6,7 +6,7 @@
 // which whoever is presenting the game drains.
 
 import { parseLevel } from './level.js';
-import { PLAYER, SKILLS, ENEMY } from '../defs/units.js';
+import { PLAYER, SKILLS, ENEMY, hasSkill } from '../defs/units.js';
 import { findPath, pointFree, tileBlocked, nearestFree, pathLength } from './path.js';
 import { clearLine } from './vision.js';
 import { followPath } from './move.js';
@@ -58,8 +58,10 @@ function initState(level) {
         s.player = {
           id: 'player', x: e.x, y: e.y, facing: deg(e.facing || 0), hp: PLAYER.hp, crouch: false,
           path: null, pathI: 0, run: false, moving: false, moveDir: 0, walked: 0, repathT: 0,
-          action: null, intent: null, carrying: null, padOut: false,
+          action: null, intent: null, carrying: null, padOut: false, lowBefore: false,
           cd: { clip: 0, pad: 0 }, ammo: { emp: e.emp ?? SKILLS.emp.ammo }, stepT: 0, hurtT: 0, slowT: 0,
+          // Which weapons he carries on this mission: all of them unless the level lists some.
+          skills: Object.fromEntries(Object.keys(SKILLS).map((k) => [k, !e.skills || e.skills.includes(k)])),
         };
         break;
       case 'enemy':
@@ -157,6 +159,8 @@ export function command(w, c) {
   const s = w.state;
   const p = s.player;
   if (s.status !== 'playing') return false;
+  // A weapon he was not given on this mission.
+  if (SKILLS[c.type] && !hasSkill(p, c.type)) return false;
   switch (c.type) {
     case 'move': {
       if (p.action && !p.action.cancel) return false;
@@ -198,6 +202,15 @@ export function command(w, c) {
         say(w, 'Out of EMP rounds.');
         return false;
       }
+      // He does not go looking for a shot: walking into the open to take it was never what was meant.
+      if (dist(p.x, p.y, e.x, e.y) > SKILLS.emp.range) {
+        say(w, 'Too far for a shot. I need to be closer.');
+        return false;
+      }
+      if (!empLine(w, p, e)) {
+        say(w, 'No clear shot from here.');
+        return false;
+      }
       return setIntent(p, { kind: 'emp', id: c.id });
     }
     case 'clip': {
@@ -212,6 +225,11 @@ export function command(w, c) {
         }
         x = f.i + 0.5;
         y = f.j + 0.5;
+        // Said once a mission: four playtesters in a row took this for a bug.
+        if (!s.flags._clipMoved) {
+          s.flags._clipMoved = true;
+          say(w, 'A paperclip cannot land on a roof, a crate or water: it comes down on the nearest open ground.', 'hint');
+        }
       }
       if (tooFarRound(w, p, x, y, SKILLS.clip.range)) return false;
       return setIntent(p, { kind: 'clip', x, y });
@@ -252,6 +270,21 @@ export function command(w, c) {
 
 // ------------------------------------------------------------------ player
 
+/**
+ * Can an EMP round fired from where he stands reach this machine? The line is
+ * traced from the machine outward: a camera sits in the face of a wall, and
+ * traced toward it its own wall would always be in the way. One mounted like
+ * that can only be hit from the side it looks out of; the wall is behind it.
+ */
+function empLine(w, p, e) {
+  const inWall = w.vis[Math.floor(e.y) * w.W + Math.floor(e.x)] === 2;
+  if (inWall && Math.cos(e.homeF) * (p.x - e.x) + Math.sin(e.homeF) * (p.y - e.y) <= 0) return false;
+  return clearLine(w, e.x, e.y, p.x, p.y);
+}
+
+/** Would an EMP order for this machine be taken, from where he stands? */
+export const canEmp = (w, e) => dist(w.state.player.x, w.state.player.y, e.x, e.y) <= SKILLS.emp.range && empLine(w, w.state.player, e);
+
 /** Walk toward whatever the intent is about; start the action once in reach. */
 function pursue(w, p, dt) {
   const s = w.state;
@@ -280,7 +313,7 @@ function pursue(w, p, dt) {
       tx = e.x;
       ty = e.y;
       reach = SKILLS.emp.range;
-      ok = clearLine(w, p.x, p.y, e.x, e.y);
+      ok = empLine(w, p, e);
       break;
     }
     case 'carry': {
@@ -404,7 +437,7 @@ function begin(w, p, it, tx, ty) {
     case 'pad':
       if (p.padOut || p.cd.pad > 0) return;
       faceTo();
-      p.action = { kind: 'pad', x: it.x, y: it.y, t: 0, dur: SKILLS.pad.placeDur };
+      p.action = { kind: 'pad', x: it.x, y: it.y, t: 0, dur: SKILLS.pad.placeDur, cancel: true };
       break;
     default:
       break;
@@ -495,7 +528,7 @@ function stepAction(w, p, dt) {
     p.ammo.emp--;
     s.stats.shots++;
     if (e) {
-      const hit = isActive(e) && clearLine(w, p.x, p.y, e.x, e.y);
+      const hit = isActive(e) && empLine(w, p, e);
       w.events.push({ type: 'shot', x0: p.x, y0: p.y, x1: e.x, y1: e.y, from: 'player', emp: true });
       if (hit) knockOut(w, e);
     }
@@ -514,6 +547,8 @@ function stepAction(w, p, dt) {
       if (b && !b.carried && !b.stashed) {
         b.carried = true;
         p.carrying = b.id;
+        // He has to stand to carry; he goes back down when the load is off his shoulder.
+        p.lowBefore = p.crouch;
         p.crouch = false;
         p.run = false;
         w.events.push({ type: 'sfx', name: 'lift', x: p.x, y: p.y });
@@ -523,6 +558,8 @@ function stepAction(w, p, dt) {
     case 'drop': {
       const b = s.bodies.find((o) => o.id === p.carrying);
       p.carrying = null;
+      if (p.lowBefore) p.crouch = true;
+      p.lowBefore = false;
       if (b) {
         b.carried = false;
         // At the feet, so a body dropped while standing in a bush is in the bush.
@@ -543,6 +580,8 @@ function stepAction(w, p, dt) {
         b.y = d.y;
         d.count++;
         p.carrying = null;
+        if (p.lowBefore) p.crouch = true;
+        p.lowBefore = false;
         w.events.push({ type: 'sfx', name: 'stash', x: d.x, y: d.y });
       }
       break;

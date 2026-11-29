@@ -10,6 +10,8 @@
 import { BLOCKS } from '../defs/tiles.js';
 import { HW, HH, ZH, isoX, isoY, makeCanvas } from './iso.js';
 import { hash2 } from '../sim/util.js';
+import { KINDS, STOREY, layoutBuildings, windowState } from './buildings.js';
+import { layoutWalls, AE, AW, AS, AN } from './walls.js';
 
 export const SS = 2; // sprite pixels per iso pixel
 
@@ -24,6 +26,15 @@ const UV = {
 };
 
 const P = (x, y, z) => [(x - y) * HW, (x + y) * HH - z * ZH];
+const rgba = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+// Which edges of a roof carry a parapet: bits for the +x, +y, -x and -y sides.
+const PE = 1;
+const PS = 2;
+const PW = 4;
+const PN = 8;
 
 export class BlockArt {
   constructor(assets) {
@@ -117,6 +128,443 @@ export class BlockArt {
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     s = { img: cv, ox: -HW - 1 / SS, oy: (topOnly ? -h * ZH : -h * ZH) - 1 / SS, w: cv.width / SS, h: cv.height / SS };
+    this.cache.set(key, s);
+    return s;
+  }
+
+  /**
+   * A texture multiplied by a tint and brightened a little, made once. Doing
+   * this per tile instead would leave a pale fringe on every tile's soft edge.
+   */
+  dressed(tex, tint, lift) {
+    const key = `D|${tex.img.src || tex.color}|${tint}|${lift}`;
+    let c = this.cache.get(key);
+    if (c) return c;
+    const cv = makeCanvas(tex.size, tex.size);
+    const g = cv.getContext('2d');
+    g.drawImage(tex.img, 0, 0, tex.size, tex.size);
+    if (lift) {
+      g.globalCompositeOperation = 'color-dodge';
+      g.fillStyle = lift;
+      g.fillRect(0, 0, tex.size, tex.size);
+    }
+    if (tint && tint !== '#ffffff') {
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = tint;
+      g.fillRect(0, 0, tex.size, tex.size);
+    }
+    c = { img: cv, size: tex.size, span: tex.span, lit: tex.lit, color: tex.color };
+    this.cache.set(key, c);
+    return c;
+  }
+
+  /**
+   * One tile of a building (see buildings.js). Its visible walls are drawn
+   * storey by storey: a ground floor, upper floors whose windows are each lit
+   * or dark, and a crown. The roof sits below the top of the walls, behind a
+   * parapet on every edge that is not shared with the same building.
+   *   par: which edges have a parapet (PE | PS | PW | PN)
+   *   hideL / hideR: the left (+y) / right (+x) wall is covered by a neighbour
+   *   colL / colR: which column of the lot's left / right wall this tile is
+   *   ri, rj: the tile's own position, for the roof texture
+   *   partyL / partyR: that wall faces a lower neighbouring building, so it is a blank side wall
+   */
+  building(lot, par, hideL, hideR, colL, colR, ri, rj, partyL = false, partyR = false) {
+    const K = KINDS[lot.ch];
+    const style = K.styles[lot.style];
+    const roof = this.dressed(this.assets.texture(style.roof), lot.tint, null);
+    const tu = roof.span;
+    const neonL = !hideL && lot.neon && colL === lot.neon.col ? lot.neon.color : '';
+    const sd = (lot.seed % 5) + lot.style * 11;
+    const balcony = style.balcony && lot.seed % 3 === 0;
+    const key = `B|${lot.ch}${lot.style}|${lot.storeys}|${lot.tint}|${par}|${hideL ? '-' : `${colL % 4}${colL === 0 ? 'f' : ''}${neonL}${balcony ? 'b' : ''}${partyL ? 'p' : ''}`}|${hideR ? '-' : `${colR % 4}${colR === 0 ? 'f' : ''}${partyR ? 'p' : ''}`}|${hideL && hideR ? 0 : sd}|${ri % tu},${rj % tu}`;
+    let s = this.cache.get(key);
+    if (s) return s;
+    const h = lot.h;
+    const n = lot.storeys;
+    const p = K.parapet;
+    const crownH = h - n * STOREY;
+    const topOnly = hideL && hideR;
+    const M = 2; // margin, so neighbouring roof tiles can overlap a hair and leave no seam
+    const cv = makeCanvas((2 * HW + 2 * M) * SS, ((topOnly ? 2 * HH : 2 * HH + h * ZH) + p * ZH + 2 * M) * SS);
+    const g = cv.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    const OX = (HW + M) * SS;
+    const OY = (h * ZH + M) * SS;
+    const flat = () => g.setTransform(SS, 0, 0, SS, OX, OY);
+    const LIFT = '#34343c';
+    const tex = (name) => this.dressed((name && this.assets.tex[name]) || this.assets.texture(style.fallback), lot.tint, LIFT);
+    const hasParty = !!this.assets.tex.fa_party && !style.tower && !style.hall;
+    const quad = (a, b, c, d, fill) => {
+      g.fillStyle = fill;
+      g.beginPath();
+      g.moveTo(a[0], a[1]);
+      g.lineTo(b[0], b[1]);
+      g.lineTo(c[0], c[1]);
+      g.lineTo(d[0], d[1]);
+      g.closePath();
+      g.fill();
+    };
+
+    const wall = (origin, ux, uy, col, shade, left, party) => {
+      // Unit space of the wall: u across the tile (0..1), v down from the top (0..h).
+      g.setTransform(ux * SS, uy * SS, 0, ZH * SS, OX + origin[0] * SS, OY + origin[1] * SS);
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, 1, h);
+      g.clip();
+      const half = col % 2;
+      const c4 = col % 4;
+      for (let k = 0; k < n; k++) {
+        const vTop = h - (k + 1) * STOREY;
+        // A hall has a loading door only in some bays; the rest is plain cladding.
+        const blank = party && hasParty;
+        const t = blank ? tex('fa_party') : k === 0 && !(style.hall && c4 >= 2) ? tex(style.base) : tex(style.upper);
+        const T = t.size;
+        g.drawImage(t.img, (half * T) / 2, 0, T / 2, T, 0, vTop, 1, STOREY);
+        (blank ? [] : t.lit || []).forEach((r, idx) => {
+          if (Math.floor(((r[0] + r[2]) / 2) * 2) !== half) return;
+          const x0 = Math.max(0, r[0] * 2 - half);
+          const x1 = Math.min(1, r[2] * 2 - half);
+          const y0 = vTop + r[1] * STOREY;
+          const y1 = vTop + r[3] * STOREY;
+          const state = windowState(sd, c4, k, idx);
+          if (state === 'off') {
+            // Dark, but still a window: the blinds and bars stay faintly there.
+            g.globalCompositeOperation = 'multiply';
+            g.fillStyle = style.tower ? '#2c3a4e' : '#18202e';
+            g.fillRect(x0, y0, x1 - x0, y1 - y0);
+            if (!style.tower) g.fillRect(x0, y0, x1 - x0, y1 - y0); // glass towers stay glassy; a house window goes black
+            g.globalCompositeOperation = 'source-over';
+            const sh = g.createLinearGradient(x0, y0, x1, y1);
+            sh.addColorStop(0.35, 'rgba(120,160,200,0)');
+            sh.addColorStop(0.5, 'rgba(120,160,200,0.10)');
+            sh.addColorStop(0.65, 'rgba(120,160,200,0)');
+            g.fillStyle = sh;
+            g.fillRect(x0, y0, x1 - x0, y1 - y0);
+            return;
+          }
+          let colour = r[4] || '#ffc070';
+          if (state !== 'on') {
+            colour = state === 'cyan' ? '#46c8ff' : style.tower ? '#ffc070' : '#ff7ad9';
+            g.globalCompositeOperation = 'color';
+            g.fillStyle = colour;
+            g.fillRect(x0, y0, x1 - x0, y1 - y0);
+          }
+          // The light spills a little onto the wall round it.
+          g.globalCompositeOperation = 'lighter';
+          const gx = (x0 + x1) / 2;
+          const gy = (y0 + y1) / 2;
+          const R = Math.max(x1 - x0, y1 - y0) * 0.95;
+          const gl = g.createRadialGradient(gx, gy, 0, gx, gy, R);
+          gl.addColorStop(0, rgba(colour, 0.26));
+          gl.addColorStop(1, rgba(colour, 0));
+          g.fillStyle = gl;
+          g.fillRect(gx - R, gy - R, R * 2, R * 2);
+          g.globalCompositeOperation = 'source-over';
+        });
+      }
+      // The crown above the top storey.
+      if (style.tower) {
+        g.fillStyle = '#0f141b';
+        g.fillRect(0, 0, 1, crownH);
+        g.fillStyle = 'rgba(70,86,102,0.9)';
+        for (let y = 0.14; y < crownH - 0.3; y += 0.1) g.fillRect(0.07, y, 0.86, 0.04);
+        g.fillStyle = 'rgba(40,224,255,0.9)';
+        g.fillRect(0, crownH - 0.16, 1, 0.05);
+        g.globalCompositeOperation = 'lighter';
+        const st = g.createLinearGradient(0, crownH - 0.4, 0, crownH + 0.12);
+        st.addColorStop(0, 'rgba(40,224,255,0)');
+        st.addColorStop(0.55, 'rgba(40,224,255,0.22)');
+        st.addColorStop(1, 'rgba(40,224,255,0)');
+        g.fillStyle = st;
+        g.fillRect(0, crownH - 0.4, 1, 0.52);
+        g.globalCompositeOperation = 'source-over';
+      } else {
+        const t = tex(style.crown);
+        g.drawImage(t.img, (half * t.size) / 2, 0, t.size / 2, (t.size * crownH) / STOREY, 0, 0, 1, crownH);
+        if (!style.hall) {
+          // A cornice: a pale ledge with a shadow under it, and the coping on top.
+          g.fillStyle = 'rgba(0,0,0,0.5)';
+          g.fillRect(0, crownH - 0.03, 1, 0.09);
+          g.fillStyle = 'rgba(205,215,225,0.22)';
+          g.fillRect(0, crownH - 0.09, 1, 0.06);
+        }
+        g.fillStyle = rgba(style.coping, 0.9);
+        g.fillRect(0, 0, 1, 0.07);
+      }
+      // Floor lines, so the storeys read.
+      if (!style.hall) {
+        g.fillStyle = 'rgba(0,0,0,0.28)';
+        for (let k = 1; k < n; k++) g.fillRect(0, h - k * STOREY - 0.025, 1, 0.05);
+      }
+      if (col === 0) {
+        // Where one building ends and the next begins: a joint, and a downpipe.
+        g.fillStyle = 'rgba(0,0,0,0.55)';
+        g.fillRect(0, 0, 0.035, h);
+        if (!style.tower && !style.hall) {
+          g.fillStyle = 'rgba(22,27,34,0.95)';
+          g.fillRect(0.085, crownH * 0.5, 0.04, h - crownH * 0.5);
+          g.fillStyle = 'rgba(90,104,118,0.5)';
+          g.fillRect(0.085, crownH * 0.5, 0.012, h - crownH * 0.5);
+          g.fillStyle = 'rgba(12,15,20,0.95)';
+          for (let y = crownH + 0.5; y < h; y += 0.9) g.fillRect(0.07, y, 0.07, 0.05);
+        }
+      }
+      if (left && balcony && !party) {
+        // Iron balconies along the upper floors.
+        for (let k = 1; k < n; k++) {
+          const v = h - k * STOREY;
+          g.fillStyle = 'rgba(14,17,23,0.96)';
+          g.fillRect(0, v - 0.075, 1, 0.075);
+          g.fillRect(0, v - 0.56, 1, 0.035);
+          g.fillStyle = 'rgba(30,36,45,0.9)';
+          for (let x = 0.03; x < 1; x += 0.105) g.fillRect(x, v - 0.56, 0.022, 0.5);
+          g.fillStyle = 'rgba(150,170,190,0.18)';
+          g.fillRect(0, v - 0.56, 1, 0.012);
+        }
+      }
+      if (left && neonL && !party) {
+        // A light-box sign, one floor up: bars of light, not letters.
+        const top = h - 2 * STOREY + 0.22;
+        const tall = STOREY - 0.5;
+        g.fillStyle = 'rgba(6,8,12,0.95)';
+        g.fillRect(0.36, top, 0.28, tall);
+        g.fillStyle = 'rgba(70,84,98,0.8)';
+        g.fillRect(0.36, top, 0.28, 0.03);
+        g.fillRect(0.36, top + tall - 0.03, 0.28, 0.03);
+        for (let b = 0; b < 5; b++) {
+          const y = top + 0.14 + b * ((tall - 0.28) / 4.4);
+          const w = 0.1 + hash2(lot.seed, b, 61) * 0.12;
+          const x = 0.5 - w / 2 + (hash2(lot.seed, b, 62) - 0.5) * 0.04;
+          g.fillStyle = b === 2 ? '#ffffff' : neonL;
+          g.fillRect(x, y, w, 0.085);
+        }
+        g.globalCompositeOperation = 'lighter';
+        const gl = g.createRadialGradient(0.5, top + tall / 2, 0, 0.5, top + tall / 2, 1.15);
+        gl.addColorStop(0, rgba(neonL, 0.42));
+        gl.addColorStop(1, rgba(neonL, 0));
+        g.fillStyle = gl;
+        g.fillRect(-0.7, top - 0.7, 2.4, tall + 1.4);
+        g.globalCompositeOperation = 'source-over';
+      }
+      // Shading: the wall away from the light is darker, and every wall darkens toward the street.
+      g.fillStyle = `rgba(4,7,16,${shade})`;
+      g.fillRect(0, 0, 1, h);
+      const gr = g.createLinearGradient(0, h - 1.2, 0, h);
+      gr.addColorStop(0, 'rgba(0,0,0,0)');
+      gr.addColorStop(1, 'rgba(0,0,0,0.3)');
+      g.fillStyle = gr;
+      g.fillRect(0, h - 1.2, 1, 1.2);
+      g.restore();
+    };
+    if (!hideL) wall(P(0, 1, h), HW, HH, colL, 0.26, true, partyL);
+    if (!hideR) wall(P(1, 1, h), HW, -HH, colR, 0.03, false, partyR);
+
+    // The roof, sunk behind the parapets. Where a near edge has a parapet the
+    // roof is hidden behind it, which is what clipping to that edge's line does.
+    flat();
+    g.save();
+    const behind = (a, b) => {
+      const dx = (b[0] - a[0]) * 4;
+      const dy = (b[1] - a[1]) * 4;
+      g.beginPath();
+      g.moveTo(a[0] - dx, a[1] - dy);
+      g.lineTo(b[0] + dx, b[1] + dy);
+      g.lineTo(b[0] + dx, b[1] + dy - 900);
+      g.lineTo(a[0] - dx, a[1] - dy - 900);
+      g.closePath();
+      g.clip();
+    };
+    if (par & PS) behind(P(0, 1, h), P(1, 1, h));
+    if (par & PE) behind(P(1, 1, h), P(1, 0, h));
+    {
+      const o = P(0, 0, h - p);
+      g.setTransform(HW * SS, HH * SS, -HW * SS, HH * SS, OX + o[0] * SS, OY + o[1] * SS);
+      const T = roof.size;
+      const e = 0.04;
+      g.drawImage(roof.img, ((ri % tu) * T) / tu, ((rj % tu) * T) / tu, T / tu, T / tu, -e, -e, 1 + 2 * e, 1 + 2 * e);
+      // Patches, stains and seams, different on every tile.
+      const v = hash2(ri, rj, 83);
+      if (v < 0.3) {
+        g.fillStyle = 'rgba(0,0,0,0.2)';
+        g.fillRect(0.15 + hash2(ri, rj, 84) * 0.4, 0.15 + hash2(ri, rj, 85) * 0.4, 0.25 + v, 0.2 + hash2(ri, rj, 86) * 0.3);
+      } else if (v < 0.45) {
+        g.fillStyle = 'rgba(150,175,200,0.07)';
+        g.fillRect(0.1, 0.1 + hash2(ri, rj, 87) * 0.6, 0.8, 0.07);
+      }
+      // The parapets shade the roof beside them.
+      const shadeEdge = (x, y, w, hh, gx0, gy0, gx1, gy1) => {
+        const sg = g.createLinearGradient(gx0, gy0, gx1, gy1);
+        sg.addColorStop(0, 'rgba(0,0,0,0.42)');
+        sg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = sg;
+        g.fillRect(x, y, w, hh);
+      };
+      if (par & PN) shadeEdge(0, 0, 1, 0.5, 0, 0.1, 0, 0.5);
+      if (par & PE) shadeEdge(0.55, 0, 0.45, 1, 1, 0, 0.6, 0);
+    }
+    g.restore();
+    flat();
+    const t = style.hall ? 0.09 : 0.14;
+    const cop = style.coping;
+    // The far parapets show their inner faces; then the tops of all four.
+    if (par & PN) quad(P(0, t, h), P(1, t, h), P(1, t, h - p), P(0, t, h - p), '#141a21');
+    if (par & PW) quad(P(t, 0, h), P(t, 1, h), P(t, 1, h - p), P(t, 0, h - p), '#2a333d');
+    if (par & PN) quad(P(0, 0, h), P(1, 0, h), P(1, t, h), P(0, t, h), rgba(cop, 1));
+    if (par & PW) quad(P(0, 0, h), P(t, 0, h), P(t, 1, h), P(0, 1, h), rgba(cop, 1));
+    if (par & PS) quad(P(0, 1 - t, h), P(1, 1 - t, h), P(1, 1, h), P(0, 1, h), rgba(cop, 1));
+    if (par & PE) quad(P(1 - t, 0, h), P(1, 0, h), P(1, 1, h), P(1 - t, 1, h), rgba(cop, 1));
+    const line = (a, b, st, w) => {
+      g.strokeStyle = st;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(a[0], a[1]);
+      g.lineTo(b[0], b[1]);
+      g.stroke();
+    };
+    if (par & PS) line(P(0, 1 - t, h), P(1, 1 - t, h), 'rgba(0,0,0,0.5)', 0.7);
+    if (par & PE) line(P(1 - t, 0, h), P(1 - t, 1, h), 'rgba(0,0,0,0.5)', 0.7);
+    if (!hideL) line(P(0, 1, h), P(1, 1, h), 'rgba(215,232,255,0.3)', 0.8);
+    if (!hideR) line(P(1, 1, h), P(1, 0, h), 'rgba(215,232,255,0.38)', 0.8);
+    if (!hideL && !hideR) line(P(1, 1, h), P(1, 1, 0), 'rgba(0,0,0,0.35)', 0.9);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    s = { img: cv, ox: -HW - M, oy: -h * ZH - M, w: cv.width / SS, h: cv.height / SS };
+    this.cache.set(key, s);
+    return s;
+  }
+
+  /**
+   * The two visible sides of an upright slab [x0, y0, x1, y1] of height h, in
+   * tile units, drawn into a sprite whose origin is (OX, OY). `skin` is a
+   * dressed texture, or a colour for a plain slab.
+   */
+  slabSides(g, OX, OY, [x0, y0, x1, y1], h, skin, ui = 0, uj = 0) {
+    const draw = (origin, ux, uy, len, from, shade) => {
+      g.setTransform(ux * SS, uy * SS, 0, ZH * SS, OX + origin[0] * SS, OY + origin[1] * SS);
+      if (typeof skin === 'string') {
+        g.fillStyle = skin;
+        g.fillRect(0, 0, len, h);
+      } else {
+        const T = skin.size;
+        g.drawImage(skin.img, (from / 2) * T, T * (1 - Math.min(1, h / 2)), (len / 2) * T, T * Math.min(1, h / 2), 0, 0, len, h);
+      }
+      g.fillStyle = `rgba(4,7,16,${shade})`;
+      g.fillRect(0, 0, len, h);
+    };
+    draw(P(x0, y1, h), HW, HH, x1 - x0, (ui % 2) + x0, 0.3);
+    draw(P(x1, y1, h), HW, -HH, y1 - y0, (uj % 2) + (1 - y1), 0.05);
+  }
+
+  /**
+   * A thin wall through the middle of its tile (see walls.js). mask: which
+   * ways it runs. A `cut` wall gets the flat dark top with a bright outline
+   * that says "this wall goes on up; it has been cut away so you can see in".
+   */
+  thinWall(def, mask, ui, uj) {
+    const key = `T|${def.id}|${mask}|${ui % 2},${uj % 2}`;
+    let s = this.cache.get(key);
+    if (s) return s;
+    const h = def.h;
+    const lo = 0.5 - def.thin / 2;
+    const hi = 0.5 + def.thin / 2;
+    const M = 2;
+    const cv = makeCanvas((2 * HW + 2 * M) * SS, (2 * HH + h * ZH + 2 * M) * SS);
+    const g = cv.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    const OX = (HW + M) * SS;
+    const OY = (h * ZH + M) * SS;
+    const skin = this.dressed(this.assets.texture(def.side), null, '#34343c');
+    // Far arms first, so the near ones draw over them.
+    const arms = [];
+    if (mask & AN) arms.push([lo, 0, hi, hi]);
+    if (mask & AW) arms.push([0, lo, hi, hi]);
+    if (mask & AE) arms.push([lo, lo, 1, hi]);
+    if (mask & AS) arms.push([lo, lo, hi, 1]);
+    for (const arm of arms) this.slabSides(g, OX, OY, arm, h, skin, ui, uj);
+    g.setTransform(SS, 0, 0, SS, OX, OY);
+    g.fillStyle = def.cut ? '#0a0f16' : '#3a444e';
+    for (const [x0, y0, x1, y1] of arms.concat([[lo, lo, hi, hi]])) {
+      g.beginPath();
+      for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) g.lineTo(...P(x, y, h));
+      g.closePath();
+      g.fill();
+    }
+    // The outline of the whole top, not of each arm.
+    g.strokeStyle = def.cut ? 'rgba(150,225,255,0.75)' : 'rgba(215,232,255,0.3)';
+    g.lineWidth = 0.8;
+    g.beginPath();
+    const seg = (ax, ay, bx, by) => {
+      g.moveTo(...P(ax, ay, h));
+      g.lineTo(...P(bx, by, h));
+    };
+    if (mask & AE) (seg(hi, lo, 1, lo), seg(hi, hi, 1, hi));
+    else seg(hi, lo, hi, hi);
+    if (mask & AW) (seg(0, lo, lo, lo), seg(0, hi, lo, hi));
+    else seg(lo, lo, lo, hi);
+    if (mask & AS) (seg(lo, hi, lo, 1), seg(hi, hi, hi, 1));
+    else seg(lo, hi, hi, hi);
+    if (mask & AN) (seg(lo, 0, lo, lo), seg(hi, 0, hi, lo));
+    else seg(lo, lo, hi, lo);
+    g.stroke();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    s = { img: cv, ox: -HW - M, oy: -h * ZH - M, w: cv.width / SS, h: cv.height / SS };
+    this.cache.set(key, s);
+    return s;
+  }
+
+  /**
+   * A door in line with its wall: two posts, and a leaf between them when it
+   * is shut. axis: the way the wall runs. h: the height of that wall.
+   */
+  doorPanel(axis, open, h) {
+    const key = `P|${axis}|${open ? 1 : 0}|${h}`;
+    let s = this.cache.get(key);
+    if (s) return s;
+    const post = h + 0.14;
+    const M = 2;
+    const cv = makeCanvas((2 * HW + 2 * M) * SS, (2 * HH + post * ZH + 2 * M) * SS);
+    const g = cv.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    const OX = (HW + M) * SS;
+    const OY = (post * ZH + M) * SS;
+    const leafSkin = this.dressed(this.assets.texture('wall_metal'), null, '#404048');
+    const along = (a, b, half) => (axis === 'x' ? [a, 0.5 - half, b, 0.5 + half] : [0.5 - half, a, 0.5 + half, b]);
+    const cap = (r, z, fill) => {
+      g.setTransform(SS, 0, 0, SS, OX, OY);
+      g.fillStyle = fill;
+      g.beginPath();
+      for (const [x, y] of [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]) g.lineTo(...P(x, y, z));
+      g.closePath();
+      g.fill();
+    };
+    const drawPost = (r) => {
+      this.slabSides(g, OX, OY, r, post, '#28313b');
+      cap(r, post, '#4a5662');
+    };
+    if (open) {
+      // The sill the leaf slides along.
+      cap(along(0.1, 0.9, 0.06), 0.02, 'rgba(14,19,26,0.92)');
+      cap(along(0.1, 0.9, 0.015), 0.025, 'rgba(120,150,170,0.5)');
+    }
+    drawPost(along(0, 0.1, 0.1));
+    if (!open) {
+      const leaf = along(0.1, 0.9, 0.05);
+      this.slabSides(g, OX, OY, leaf, h - 0.04, leafSkin);
+      cap(leaf, h - 0.04, '#39434e');
+      // A bar across the face of the leaf, so it reads as a door and not a stretch of wall.
+      const face = axis === 'x' ? [P(0.1, 0.55, (h - 0.04) * 0.62), P(0.9, 0.55, (h - 0.04) * 0.62)] : [P(0.55, 0.9, (h - 0.04) * 0.62), P(0.55, 0.1, (h - 0.04) * 0.62)];
+      g.setTransform(SS, 0, 0, SS, OX, OY);
+      g.strokeStyle = 'rgba(255,176,32,0.75)';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(...face[0]);
+      g.lineTo(...face[1]);
+      g.stroke();
+    }
+    drawPost(along(0.9, 1, 0.1));
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    s = { img: cv, ox: -HW - M, oy: -post * ZH - M, w: cv.width / SS, h: cv.height / SS, post };
     this.cache.set(key, s);
     return s;
   }
@@ -300,11 +748,14 @@ export function buildStatics(level, art) {
   const statics = [];
   const lights = [];
   const contact = [];
+  const lay = layoutBuildings(level);
   const blk = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? null : BLOCKS[json.blocks[j][i]] || null);
   const solid = (i, j, h) => {
     const b = blk(i, j);
-    return !!b && b.shape === 'box' && !b.inset && !b.glass && b.h >= h;
+    return !!b && b.shape === 'box' && !b.inset && !b.glass && !b.thin && lay.h[j * W + i] >= h - 0.01;
   };
+  const walls = layoutWalls(level);
+  const lotOf = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? 0 : lay.lotAt[j * W + i]);
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
       const def = blk(i, j);
@@ -313,6 +764,46 @@ export function buildStatics(level, art) {
       const by = isoY(i, j);
       const r = hash2(i, j, 17);
       if (def.light) lights.push({ x: i + 0.5, y: j + 0.5, z: def.light.z ?? def.h * 0.7, ...def.light });
+      const lotN = lotOf(i, j);
+      if (lotN) {
+        // A tile of a building: dressed by the lot it belongs to.
+        const lot = lay.lots[lotN - 1];
+        const K = KINDS[lot.ch];
+        const style = K.styles[lot.style];
+        const hideL = solid(i, j + 1, lot.h);
+        const hideR = solid(i + 1, j, lot.h);
+        // A parapet wherever the roof does not carry on at the same level into the same building,
+        // and no taller wall stands there instead.
+        const edge = (ii, jj) => lotOf(ii, jj) !== lotN && !solid(ii, jj, lot.h + 0.05);
+        const par = (edge(i + 1, j) ? PE : 0) | (edge(i, j + 1) ? PS : 0) | (edge(i - 1, j) ? PW : 0) | (edge(i, j - 1) ? PN : 0);
+        const colL = i - lot.x0;
+        const colR = lot.y1 - 1 - j;
+        // A wall that looks onto a lower building next door is a blank side wall.
+        const partyL = !hideL && lotOf(i, j + 1) !== 0;
+        const partyR = !hideR && lotOf(i + 1, j) !== 0;
+        const s = art.building(lot, par, hideL, hideR, colL, colR, i, j, partyL, partyR);
+        statics.push({ d: i + j + 1, img: s.img, x: bx + s.ox, y: by + s.oy, w: s.w, h: s.h, tall: true, a: 1 });
+        // Light from shop windows, doorways and beacons falls on the ground in front.
+        const sd = (lot.seed % 5) + lot.style * 11;
+        const spill = (col, x, y) => {
+          const name = style.hall && col % 4 >= 2 ? style.upper : style.base;
+          const t = art.assets.tex[name];
+          if (!t || !t.lit) return;
+          t.lit.forEach((q, idx) => {
+            if (Math.floor(((q[0] + q[2]) / 2) * 2) !== col % 2) return;
+            if (windowState(sd, col % 4, 0, idx) !== 'off') lights.push({ x, y, color: q[4] || '#ffc070', r: 2.4, a: 0.26, ground: true });
+          });
+        };
+        if (!hideL && !partyL) spill(colL, i + 0.5, j + 1.6);
+        if (!hideR && !partyR) spill(colR, i + 1.6, j + 0.5);
+        if (!hideL && !partyL && lot.neon && colL === lot.neon.col) lights.push({ x: i + 0.5, y: j + 1.25, z: STOREY * 1.5, color: lot.neon.color, r: 3.4, a: 0.42 });
+        continue;
+      }
+      if (def.thin) {
+        const s = art.thinWall(def, walls.arms[j * W + i], i, j);
+        statics.push({ d: i + j + 1, img: s.img, x: bx + s.ox, y: by + s.oy, w: s.w, h: s.h, tall: def.h >= 1, a: 1 });
+        continue;
+      }
       if (def.shape === 'box') {
         const hideL = !def.inset && !def.glass && solid(i, j + 1, def.h);
         const hideR = !def.inset && !def.glass && solid(i + 1, j, def.h);
@@ -342,6 +833,20 @@ export function buildStatics(level, art) {
         });
         if (def.id !== 'lamp' && def.id !== 'neon') contact.push({ x: i + sx / 2, y: j + sy / 2, r: tree ? 1.25 : 0.42 * Math.max(sx, sy) + 0.3 });
       }
+    }
+  }
+  // What stands on the roofs.
+  for (const lot of lay.lots) {
+    const z = lot.h - KINDS[lot.ch].parapet;
+    for (const it of lot.items) {
+      const set = art.assets.propSet(it.name);
+      if (!set.length) continue; // no art for it yet
+      const s = set[Math.floor(hash2(it.i, it.j, 29) * set.length)];
+      const cx = isoX(it.i + 0.5, it.j + 0.5);
+      const cy = isoY(it.i + 0.5, it.j + 0.5, z);
+      statics.push({ d: it.i + it.j + 1.02, img: s.img, x: cx - s.w / 2, y: cy - s.h * (1 + s.foot), w: s.w, h: s.h, tall: true, a: 1 });
+      if (it.name === 'roof_mast') lights.push({ x: it.i + 0.5, y: it.j + 0.5, z: z + s.h / ZH - 0.1, color: '#ff4545', r: 1.1, a: 0.5, glow: true });
+      if (it.name === 'roof_billboard') lights.push({ x: it.i + 0.5, y: it.j + 0.5, z: z + 1.2, color: '#28e0ff', r: 4, a: 0.4, glow: true });
     }
   }
   statics.sort((p, q) => p.d - q.d || p.x - q.x);

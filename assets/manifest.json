@@ -144,6 +144,193 @@
    "src": "assets/tex/wall_glass.jpg",
    "span": 2,
    "color": "#1b3038"
+  },
+  "fa_brick_base": {
+   "src": "assets/tex/fa_brick_base.jpg",
+   "span": 2,
+   "color": "#2a261d",
+   "lit": [
+    [
+     0.039,
+     0.125,
+     0.484,
+     0.258,
+     "#fea602"
+    ],
+    [
+     0.828,
+     0.305,
+     0.914,
+     0.406,
+     "#feab46"
+    ]
+   ]
+  },
+  "fa_brick_upper": {
+   "src": "assets/tex/fa_brick_upper.jpg",
+   "span": 2,
+   "color": "#271e17",
+   "lit": [
+    [
+     0.125,
+     0.273,
+     0.359,
+     0.727,
+     "#ff9735"
+    ],
+    [
+     0.625,
+     0.273,
+     0.883,
+     0.727,
+     "#ff9734"
+    ]
+   ]
+  },
+  "fa_concrete_base": {
+   "src": "assets/tex/fa_concrete_base.jpg",
+   "span": 2,
+   "color": "#2c373c",
+   "lit": [
+    [
+     0.086,
+     0.289,
+     0.445,
+     0.82,
+     "#c3fcff"
+    ]
+   ]
+  },
+  "fa_concrete_upper": {
+   "src": "assets/tex/fa_concrete_upper.jpg",
+   "span": 2,
+   "color": "#27393e",
+   "lit": [
+    [
+     0.039,
+     0.336,
+     0.445,
+     0.586,
+     "#98e7ff"
+    ],
+    [
+     0.539,
+     0.328,
+     0.953,
+     0.586,
+     "#95e6ff"
+    ]
+   ]
+  },
+  "fa_stucco_base": {
+   "src": "assets/tex/fa_stucco_base.jpg",
+   "span": 2,
+   "color": "#232928",
+   "lit": [
+    [
+     0.617,
+     0.273,
+     0.781,
+     0.383,
+     "#ff9939"
+    ]
+   ]
+  },
+  "fa_stucco_upper": {
+   "src": "assets/tex/fa_stucco_upper.jpg",
+   "span": 2,
+   "color": "#31352b",
+   "lit": [
+    [
+     0.156,
+     0.289,
+     0.391,
+     0.578,
+     "#ffb437"
+    ],
+    [
+     0.625,
+     0.289,
+     0.867,
+     0.57,
+     "#ffb849"
+    ]
+   ]
+  },
+  "fa_tower_base": {
+   "src": "assets/tex/fa_tower_base.jpg",
+   "span": 2,
+   "color": "#273b41",
+   "lit": [
+    [
+     0.094,
+     0.18,
+     0.461,
+     0.844,
+     "#9bf7ff"
+    ],
+    [
+     0.539,
+     0.18,
+     0.906,
+     0.844,
+     "#9cf8fe"
+    ]
+   ]
+  },
+  "fa_tower_upper": {
+   "src": "assets/tex/fa_tower_upper.jpg",
+   "span": 2,
+   "color": "#224348",
+   "lit": [
+    [
+     0.016,
+     0.133,
+     0.242,
+     0.836,
+     "#85f5ff"
+    ],
+    [
+     0.266,
+     0.125,
+     0.484,
+     0.836,
+     "#84f3ff"
+    ],
+    [
+     0.516,
+     0.133,
+     0.742,
+     0.836,
+     "#89f7ff"
+    ],
+    [
+     0.766,
+     0.125,
+     0.984,
+     0.836,
+     "#8bf7fe"
+    ]
+   ]
+  },
+  "hall_base": {
+   "src": "assets/tex/hall_base.jpg",
+   "span": 2,
+   "color": "#222929",
+   "lit": [
+    [
+     0.177,
+     0.198,
+     0.312,
+     0.323,
+     "#ff9d1d"
+    ]
+   ]
+  },
+  "fa_party": {
+   "src": "assets/tex/fa_party.jpg",
+   "span": 2,
+   "color": "#283133"
   }
  },
  "props": {
@@ -272,6 +459,48 @@
    "w": 92.0,
    "h": 40.5,
    "foot": -0.5
+  },
+  "roof_tank": {
+   "src": "assets/props/roof_tank.png",
+   "w": 46.0,
+   "h": 53.0,
+   "foot": -0.12
+  },
+  "roof_hut": {
+   "src": "assets/props/roof_hut.png",
+   "w": 54.0,
+   "h": 57.0,
+   "foot": -0.2
+  },
+  "roof_vents": {
+   "src": "assets/props/roof_vents.png",
+   "w": 46.0,
+   "h": 45.5,
+   "foot": -0.18
+  },
+  "roof_skylight": {
+   "src": "assets/props/roof_skylight.png",
+   "w": 62.0,
+   "h": 32.5,
+   "foot": -0.3
+  },
+  "roof_chiller": {
+   "src": "assets/props/roof_chiller.png",
+   "w": 76.0,
+   "h": 50.0,
+   "foot": -0.3
+  },
+  "roof_billboard": {
+   "src": "assets/props/roof_billboard.png",
+   "w": 88.0,
+   "h": 71.0,
+   "foot": -0.06
+  },
+  "roof_mast": {
+   "src": "assets/props/roof_mast.png",
+   "w": 28.5,
+   "h": 118.0,
+   "foot": -0.03
   }
  },
  "ui": {
@@ -289,6 +518,18 @@
   },
   "brief_covert": {
    "src": "assets/ui/brief_covert.jpg"
+  },
+  "weapon_plug": {
+   "src": "assets/ui/weapon_plug.jpg"
+  },
+  "weapon_clip": {
+   "src": "assets/ui/weapon_clip.jpg"
+  },
+  "weapon_pad": {
+   "src": "assets/ui/weapon_pad.jpg"
+  },
+  "weapon_emp": {
+   "src": "assets/ui/weapon_emp.jpg"
   }
  },
  "chars": {

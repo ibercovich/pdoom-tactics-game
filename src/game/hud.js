@@ -1,6 +1,7 @@
 // The heads-up display and the full-screen menus, as plain DOM over the canvas.
 
 import { SKILLS, PLAYER } from '../defs/units.js';
+import { ENEMY_NOTES, WEAPON_NOTES, WEAPON_ORDER, MARK } from '../defs/notes.js';
 
 const ICONS = {
   plug: '<svg viewBox="0 0 32 32"><path d="M16 5v10"/><path d="M9.5 9a10 10 0 1 0 13 0"/></svg>',
@@ -56,6 +57,14 @@ export class Hud {
         this.h.act(b.dataset.act);
       });
     }
+    // His portrait: a click brings the view back to him, and he answers.
+    const face = this.root.querySelector('.portrait');
+    face.title = 'Eliezer (click: centre the view on him)';
+    face.addEventListener('mousedown', (ev) => ev.stopPropagation());
+    face.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      this.h.act('hero');
+    });
   }
 
   show(on) {
@@ -96,7 +105,11 @@ export class Hud {
 
     const b = this.btn;
     const cls = (el, name, on) => this.set(`${el.dataset.skill}.${name}`, !!on, (v) => el.classList.toggle(name, v));
-    for (const name of ['plug', 'clip', 'pad', 'emp']) cls(b[name], 'active', game.ui.mode === name);
+    for (const name of ['plug', 'clip', 'pad', 'emp']) {
+      cls(b[name], 'active', game.ui.mode === name);
+      // A weapon he has not been given yet has no button at all.
+      cls(b[name], 'locked', !!p.skills && !p.skills[name]);
+    }
     cls(b.plug, 'off', p.carrying);
     cls(b.clip, 'off', p.carrying);
     cls(b.pad, 'off', p.carrying || p.padOut);
@@ -134,6 +147,32 @@ export class Hud {
     this.set('clock', secs, (v) => ($('clock').textContent = `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`));
     this.set('alarm', s.alarmT > 0, (v) => $('alarm').classList.toggle('on', v));
     this.set('speed', game.speed, (v) => $('clock').style.color = v > 1 ? 'var(--amber)' : '');
+  }
+
+  /** Draw the eye to a weapon's button when it has just been handed over. */
+  flash(name) {
+    const el = this.btn[name];
+    if (!el) return;
+    el.classList.remove('fresh');
+    void el.offsetWidth;
+    el.classList.add('fresh');
+    setTimeout(() => el.classList.remove('fresh'), 3600);
+  }
+
+  /** The short note on a kind of machine, beside the portrait; null hides it. `weapons`: the ones he carries, in order. */
+  inspect(kind, weapons) {
+    const key = kind ? `${kind}|${weapons.join(',')}` : '';
+    if (this.last.inspect === key) return;
+    this.last.inspect = key;
+    const el = $('inspect');
+    el.hidden = !kind;
+    if (!kind) return;
+    const N = ENEMY_NOTES[kind];
+    const icon = (w) => $('skills').querySelector(`[data-skill="${w}"] svg`).outerHTML;
+    el.innerHTML =
+      `<b>${esc(N.title)}</b> · ${esc(N.kind)}` +
+      weapons.map((w) => `<span class="v">${icon(w)}<i class="mark ${N.versus[w][0]}">${MARK[N.versus[w][0]]}</i> ${esc(N.versus[w][1])}</span>`).join('') +
+      `<span class="adv">▸ ${esc(N.advice)}</span>`;
   }
 
   button(act, on) {
@@ -207,25 +246,34 @@ export class Hud {
     });
     this.open(
       `<div class="title-wrap">
-        <h1>p(doom) <span>TACTICS</span></h1>
+        <h1 class="logo"><img src="assets/logo/logo.svg" alt="p(doom) Tactics"></h1>
         <div class="tagline">A handful of people. One superintelligence. Shut it down.</div>
         <div class="missions">${cards}</div>
       </div>
       <div class="foot">An affectionate parody: nobody depicted or cited is involved with it or endorses it. Missions take their settings from
-        <i>AI 2027</i>, <i>Situational Awareness</i> and <i>AI 2040: Plan A</i>. · <a href="editor.html">Level editor</a></div>`,
+        <i>AI 2027</i>, <i>Situational Awareness</i> and <i>AI 2040: Plan A</i>. · <a href="editor.html">Level editor</a> · <a href="#" data-go="resetnotes">Show the field notes again</a></div>`,
       'title',
     );
     if (this.assets.ui.title_bg) this.screen.style.backgroundImage = `linear-gradient(90deg, rgba(4,6,10,0.88) 0%, rgba(4,6,10,0.5) 45%, rgba(4,6,10,0.05) 100%), url(${this.assets.ui.title_bg})`;
   }
 
-  briefing(json, stored = null) {
+  briefing(json, stored = null, known = null) {
     const art = json.art && this.assets.ui[json.art];
+    // What he carries on this one, with anything he has not used before marked.
+    const pl = json.entities.find((e) => e.type === 'player') || {};
+    const kit = WEAPON_ORDER.filter((w) => !pl.skills || pl.skills.includes(w))
+      .map((w) => {
+        const fresh = known && !known.weapons.has(w);
+        return `<span class="${fresh ? 'new' : ''}">${$('skills').querySelector(`[data-skill="${w}"] svg`).outerHTML}${esc(WEAPON_NOTES[w].title)}${fresh ? '<i>NEW</i>' : ''}</span>`;
+      })
+      .join('');
     this.open(
       `<div class="sheet">
         ${art ? `<img class="art" src="${art}" alt="">` : ''}
         <h2>${esc(json.title)}</h2><div class="src">${esc(json.source || '')}</div>
         ${(json.briefing || []).map((t) => `<p>${esc(t)}</p>`).join('')}
         <p style="color:var(--cyan)">${json.objectives.filter((o) => !o.optional).map((o) => '◆ ' + esc(o.text)).join('<br>')}</p>
+        <div class="kit"><b>CARRYING</b>${kit}</div>
         <div class="row">${stored ? `<button class="btn" data-go="continue">Continue from ${Math.floor(stored.t / 60)}:${String(Math.floor(stored.t % 60)).padStart(2, '0')}</button>` : ''}<button class="btn${stored ? ' alt' : ''}" data-go="start">${stored ? 'Start again' : 'Begin'}</button><button class="btn alt" data-go="menu">Back</button></div>
       </div>`,
     );
@@ -236,7 +284,7 @@ export class Hud {
       `<div class="sheet" style="width:min(520px,92vw)">
         <h2>Paused</h2><div class="src">the clock is stopped</div>
         <p><b>A S D F</b> skills · <b>Space</b> crouch · <b>X</b> drop a body · <b>right-click</b> cancel / pin a view cone<br>
-        <b>F5</b> quick save · <b>F8</b> quick load · <b>V</b> all view cones · <b>H</b> names · <b>C</b> centre · <b>Tab</b> fast-forward · <b>M</b> sound</p>
+        <b>F5</b> quick save · <b>F8</b> quick load · <b>V</b> all view cones · <b>H</b> names · <b>C</b> centre · <b>N</b> field notes · <b>Tab</b> fast-forward · <b>M</b> sound</p>
         <div class="row"><button class="btn" data-go="resume">Resume</button>
         ${hasSave ? '<button class="btn alt" data-go="load">Quick load</button>' : ''}
         <button class="btn alt" data-go="restart">Restart</button><button class="btn alt" data-go="menu">Quit to menu</button></div>

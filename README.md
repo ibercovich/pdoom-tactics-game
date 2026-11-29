@@ -1,8 +1,12 @@
+<p align="center"><img src="assets/logo/logo-dark.png" alt="p(doom) Tactics" width="560"></p>
+
 # p(doom) Tactics
 
 A real-time tactics stealth game for the browser, in the manner of the classic isometric commando games: one man, a lot of machines, view cones, and a quick-save key. A handful of human rebels are trying to stop a superintelligence that controls the robots, the cameras and the doors.
 
 ![The annex yard in mission 1](docs/stumbling-agents.png)
+
+There is a trailer: `trailer/pdoom-tactics-trailer.mp4` (86 seconds, cut from the game itself).
 
 ## Run it
 
@@ -31,7 +35,15 @@ You play Eliezer: fedora, trench coat, a pocket of paperclips.
 | **right-click** | cancel a skill; on a machine, pin its view cone |
 | **right-drag / arrows / wheel** | move and zoom the camera; **C** centres it |
 | **F5 / F8** | quick save / quick load |
-| **V  H  Tab  P  M** | all view cones · names of things · fast-forward · pause · sound |
+| **N** | field notes: every machine and weapon met so far |
+| **click Eliezer** or his portrait | he says something. He also answers orders, and remarks on what happens to him. **B** shuts him up |
+| **V  H  Tab  P  M** | all view cones · names of things · fast-forward · pause · all sound |
+
+He does not carry everything everywhere. Mission 1 gives him the off switch and paperclips, mission 2 adds the datapad, mission 3 the EMP rounds; the briefing lists what he has, and a weapon he does not carry has no button.
+
+The first time a kind of machine comes on screen the game stops and a field note says what it is: how far and how wide it sees, what it hears, what each thing in his pockets does to it. A new weapon gets a note the same way, when its moment comes. They are shown once; **N** brings them back, and pointing at a machine (or pinning its cone) shows the short version beside his portrait.
+
+![A field note](docs/field-note.png)
 
 How the machines see: the solid part of a cone sees everything; the striped part sees only a standing figure. Walls block sight, low cover (crates, cars, barriers) hides you when crouched, and crouched in a bush you cannot be seen at all. A cone filling with yellow means you are being noticed: the machine stops and stares until it is sure or you are gone. Bodies that are seen are investigated, so carry them into bushes or dumpsters.
 
@@ -41,7 +53,8 @@ What goes wrong, and how:
 - An alarm reaches every machine in radio range, and they come already aiming. Being shot slows you, so running through fire does not work. Break line of sight and hide.
 - You cannot leave a mission while the alarm is up.
 - A machine that has seen you cannot be unplugged from the front.
-- Tripping a breaker is noisy: the nearest machines come to look at it.
+- A machine that finds a body raises the alarm, whether or not it has seen you.
+- The substation breakers in mission 2 are noisy: the nearest machines come to look.
 - A quick save (F5) survives closing the tab: the mission's briefing offers to continue from it.
 
 | Machine | |
@@ -68,7 +81,7 @@ More are listed in the menu as not built yet (`levels/index.json`, `upcoming`).
 `/editor.html` edits the same JSON the game loads, drawn by the game's own renderer.
 
 - **Paint, Rect, Fill, Erase, Pick** for ground and things (walls, crates, trees, cars...). Alt-click picks the tile under the cursor; Alt with Rect draws only the outline.
-- **Entities**: player start, the four machines, doors, consoles, breakers, dumpsters, pickups and zones. Click to place, drag to move (Shift for off-grid), **F** to face the cursor, **W** then clicks to lay a patrol route, Delete to remove. The panel on the right edits everything else, including the mission text and objectives.
+- **Entities**: player start (with the weapons he carries on this mission), the four machines, doors, consoles, breakers, dumpsters, pickups and zones (a zone can speak a line, set a flag, or be where a weapon's field note comes up). Click to place, drag to move (Shift for off-grid), **F** to face the cursor, **W** then clicks to lay a patrol route, Delete to remove. The panel on the right edits everything else, including the mission text and objectives.
 - **Checks** run as you edit: unknown tiles, things standing in walls, routes that cannot be walked, goals that cannot be reached.
 - **Save** keeps the level in this browser, and the game's menu lists it. Saving a built-in level makes your own copy of it, which the game then uses; **Revert** goes back to the original.
 - **Export** downloads the level as a `.json` file and **Import** opens one, which is how a level moves between browsers or into the project.
@@ -89,13 +102,20 @@ npm run sim -- stumbling-agents --script=walk --events   # play a level headless
 node tools/shot.mjs out.png "level=covert-ai-projects&script=walk&warp=150&freeze=1"   # screenshot a moment
 node tools/probe.mjs "level=stumbling-agents" --eval="RTT.renderer.frameMs"            # measure, or drive, a live page
 python3 tools/assets.py                # rebuild assets/ from assets/raw
+node tools/logo.mjs                    # redraw the logo (assets/logo)
+node tools/trailer/build.mjs           # remake the trailer: narration, clips filmed from the game, music, the cut
+node tools/voice.mjs                   # record any of Eliezer's lines that have no recording yet (needs a Gemini key in .env)
 ```
 
 - `src/sim` is the game with no screen: deterministic, fixed 60 Hz, state is plain JSON (which is all a quick save is). It runs unchanged in Node.
-- `src/render` draws it on a 2D canvas: the ground is painted once into cached chunks (blended terrain, shadows, light pools); walls and buildings are textures mapped onto exact isometric boxes; everything standing is depth-sorted with the figures each frame. About 1 ms of drawing per frame at retina resolution.
+- `src/render` draws it on a 2D canvas: the ground is painted once into cached chunks (blended terrain, shadows, light pools); walls are textures mapped onto exact isometric boxes; everything standing is depth-sorted with the figures each frame. About 1 ms of drawing per frame at retina resolution.
+- Buildings are dressed by `src/render/buildings.js`: a level only marks tiles as building, tower or hall, and each solid mass is cut into lots with their own height, facade (shopfront, upper floors with windows lit one by one, cornice), sunken roof behind parapets, and rooftop gear.
 - `src/game` is the page: input, HUD, sound (synthesised, no files), menus. `src/editor` is the editor.
+- The field notes' words are in `src/defs/notes.js`; their numbers are read from `src/defs/units.js`, and a test fails if a note claims something the rules do not do. `src/sim/intro.js` decides when one is due.
 - `levels/<id>.json` is a level; `levels/<id>.walk.js` is a script that plays it to a win without being seen, which the tests run. The same script plays in the browser with `?script=walk`.
 - `tools/play.mjs` is the game with a pause between every decision, for playtesting without a screen; `http://localhost:5180/?watch=<session>` shows such a session in the browser as it is played.
+- Eliezer's lines are in `src/defs/voice.js`; `tools/voice.mjs` turns each into `assets/voice/<line>.mp3` with Gemini speech synthesis and can have them transcribed back to check them. The game shows every line as text as well, so it loses nothing when the recordings are missing or the sound is off.
+- The trailer is made by `tools/trailer/`: `shots.mjs` lists the pictures and what is said over each, `tools/film.mjs` records each shot from the running game one exact frame at a time, `music.py` synthesises the score to fit, and `build.mjs` cuts it with ffmpeg. The logo is drawn by `tools/logo.mjs` as stroked geometry, so it needs no font.
 - The art in `assets/` was generated (textures, props, character sheets, illustrations) and processed by `tools/assets.py`. Without it the game falls back to drawn stand-ins.
 
 See `CLAUDE.md` for the working notes.

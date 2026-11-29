@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>p(doom) Tactics: title card</title>
+<!--
+  The trailer's last shot: the logo coming on like a neon sign, the line under
+  it, and where to play. It is a picture of a moment: __film.step(t) sets
+  everything from the time, so tools/film.mjs can record it frame by frame.
+  Open it with ?t=6 to look at one moment.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #bg { position: fixed; inset: -4%; background: url(../../assets/ui/title_bg.jpg) center / cover; opacity: 0; filter: saturate(0.85) brightness(0.8); }
+  #shade { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(3, 6, 10, 0.42) 0%, rgba(2, 4, 8, 0.82) 60%, #000 100%); }
+  #logo { position: fixed; left: 50%; top: 43%; width: 58vw; transform: translate(-50%, -50%); opacity: 0; }
+  .t { position: fixed; left: 0; right: 0; text-align: center; font-family: Menlo, Consolas, monospace; text-transform: uppercase; opacity: 0; }
+  #tagline { top: 70.5%; font-size: 3.4vh; font-weight: 700; letter-spacing: 0.42em; color: #ffb020; text-shadow: 0 0 2vh rgba(255, 176, 32, 0.55); }
+  #where { top: 80%; font-size: 2.3vh; letter-spacing: 0.36em; color: #eaf7ff; }
+  #small { top: 86%; font-size: 1.55vh; letter-spacing: 0.3em; color: #6f8499; }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; }
+</style>
+<div id="bg"></div>
+<div id="shade"></div>
+<img id="logo" src="../../assets/logo/logo.svg" alt="p(doom) Tactics">
+<div class="t" id="tagline">Lower your p(doom)</div>
+<div class="t" id="where">Play it in your browser</div>
+<div class="t" id="small">Three missions · four machines · one off switch</div>
+<div id="fade"></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const ease = (k) => (k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k));
+  // The sign stutters before it holds: [time, brightness].
+  const FLICKER = [[0.6, 1], [0.68, 0.1], [0.76, 0.85], [0.84, 0.25], [0.9, 1], [1.5, 1], [1.56, 0.6], [1.62, 1]];
+  window.__film = {
+    total: 12.5,
+    step(t) {
+      let on = 0;
+      for (const [at, v] of FLICKER) if (t >= at) on = v;
+      $('logo').style.opacity = on;
+      $('logo').style.transform = `translate(-50%, -50%) scale(${1 + 0.035 * ease(t / 12.5)})`;
+      $('bg').style.opacity = 0.9 * ease((t - 0.6) / 2.5);
+      $('bg').style.transform = `scale(${1.06 - 0.05 * (t / 12.5)})`;
+      $('tagline').style.opacity = ease((t - 5.0) / 0.5);
+      $('where').style.opacity = ease((t - 8.0) / 0.6);
+      $('small').style.opacity = ease((t - 8.5) / 0.6);
+      $('fade').style.opacity = ease((t - 11.2) / 1.2);
+    },
+  };
+  const t = new URLSearchParams(location.search).get('t');
+  if (t !== null) window.__film.step(+t);
+</script>

@@ -5,7 +5,7 @@
 // src/defs/tiles.js. Everything with behaviour is in `entities`.
 
 import { GROUND, BLOCKS, EMPTY } from '../defs/tiles.js';
-import { ENEMY } from '../defs/units.js';
+import { ENEMY, SKILLS } from '../defs/units.js';
 
 export const FORMAT = 1;
 
@@ -148,7 +148,9 @@ export function validateLevel(json) {
     if (e.type === 'player') {
       players++;
       if (blockedAt(e.x, e.y)) errors.push('the player starts inside something solid');
+      for (const k of e.skills || []) if (!SKILLS[k]) errors.push(`the player carries an unknown weapon "${k}"`);
     }
+    if (e.type === 'zone' && e.teach && !SKILLS[e.teach]) errors.push(`${e.id}: explains an unknown weapon "${e.teach}"`);
     if (e.type === 'enemy') {
       if (!ENEMY[e.kind]) errors.push(`${e.id}: unknown enemy kind "${e.kind}"`);
       else if (!ENEMY[e.kind].fixed) {

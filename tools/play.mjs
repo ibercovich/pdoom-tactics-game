@@ -7,18 +7,21 @@
 //   node tools/play.mjs "<orders>"           give orders, let time run, see what happened
 //   node tools/play.mjs look [radius]        the map again (no time passes); radius 0 shows all of it
 //   node tools/play.mjs save <slot> | load <slot> | undo
+//   node tools/play.mjs notes                the field notes shown so far, again
 //   node tools/play.mjs shot <out.png> [zoom]   the current moment drawn by the real renderer (dev server must be up)
 //   ... --session=<name>                     use another session (default "main")
 //
 // Orders are separated by semicolons and run one after another:
 //   walk x y | sneak x y | run x y | go x y   move (go keeps the current stance)
 //   crouch | stand | stop | wait <seconds>
-//   plug <enemy> | emp <enemy> | clip x y | pad x y | pickup
+//   plug <enemy> | emp <enemy> | clip x y | pad x y | pickup     (only the weapons this mission gives you: the YOU line lists them)
 //   carry <enemy whose body it is> | drop | stash <container> | use <console or door>
 // An order runs until it is done. Everything stops early, as a player would,
 // when a machine starts to notice you, an alarm goes up or you are shot; put
 // "!" in front of an order to carry on regardless. Stopping early only stops
 // the clock: he is still walking where he was told until you say otherwise.
+// The first time a kind of machine comes into view, or a weapon's moment comes,
+// the clock stops and a FIELD NOTE says what it is and how it behaves.
 //
 // To watch a session in the browser: http://localhost:5180/?watch=main
 //
@@ -40,7 +43,9 @@ import { spawnSync } from 'node:child_process';
 import { createWorld, step, command, saveState, loadState } from '../src/sim/world.js';
 import { ascii } from '../src/sim/debug.js';
 import { isActive } from '../src/sim/ai.js';
-import { ENEMY, SKILLS } from '../src/defs/units.js';
+import { ENEMY, SKILLS, hasSkill } from '../src/defs/units.js';
+import { dueNotes } from '../src/sim/intro.js';
+import { noteText } from '../src/defs/notes.js';
 import { dist, toDeg } from '../src/sim/util.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -61,12 +66,42 @@ function open() {
   const ses = JSON.parse(readFileSync(file, 'utf8'));
   const w = createWorld(loadLevel(ses.level));
   loadState(w, ses.state);
+  for (const k of (ses.known && ses.known.enemies) || []) known.enemies.add(k);
+  for (const k of (ses.known && ses.known.weapons) || []) known.weapons.add(k);
   return { ses, w };
 }
 function store(ses, w) {
+  ses.known = { enemies: [...known.enemies], weapons: [...known.weapons] };
   ses.state = saveState(w);
   ses.stamp = (ses.stamp || 0) + 1;
   writeFileSync(file, JSON.stringify(ses));
+}
+
+// What this session's player has been told about so far, and what is waiting to be printed.
+const known = { enemies: new Set(), weapons: new Set() };
+const pending = [];
+/** A machine counts as in view when it is on the map that gets printed and not far off. */
+const inView = (w) => (e) => {
+  const p = w.state.player;
+  return dist(e.x, e.y, p.x, p.y) <= 12 && Math.abs(e.y - p.y) <= 10;
+};
+/** Collect any notes that have come due. Returns whether there were any. */
+function intros(w, reach = null) {
+  const list = dueNotes(w, known, inView(w), reach);
+  pending.push(...list);
+  return list.length > 0;
+}
+const ORDER = { plug: 'plug <machine>', clip: 'clip x y', pad: 'pad x y (and "pickup" to take it back)', emp: 'emp <machine>' };
+function printNotes(list, w) {
+  // A machine's note compares it with what he carries; a weapon's, with the machines met so far.
+  const p = w.state.player;
+  const view = { enemies: known.enemies, weapons: new Set(Object.keys(SKILLS).filter((k) => hasSkill(p, k))) };
+  for (const n of list) {
+    const lines = noteText(n.kind, n.id, view);
+    if (n.kind === 'weapon') lines.splice(2, 0, `In this tool the order is: ${ORDER[n.id]}`);
+    console.log('\n' + lines.map((l, i) => (i ? '   | ' : '== FIELD NOTE · ') + l).join('\n'));
+  }
+  if (list.length) console.log('');
 }
 
 const DIRS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
@@ -82,7 +117,13 @@ function report(w, radius = 15) {
   console.log(
     `YOU (${p.x.toFixed(1)},${p.y.toFixed(1)}) ${hidden ? 'hidden in a bush' : p.crouch ? 'crouched' : 'standing'} hp ${p.hp}/3` +
       `${p.carrying ? ' · carrying a body' : ''}${p.action ? ' · busy: ' + p.action.kind : ''}${p.path ? ' · walking' : ''}` +
-      ` · paperclip ${p.cd.clip > 0 ? 'in ' + p.cd.clip.toFixed(1) + 's' : 'ready'} · datapad ${p.padOut ? 'out' : p.cd.pad > 0 ? 'in ' + p.cd.pad.toFixed(1) + 's' : 'ready'} · EMP ${p.ammo.emp}`,
+      ' · carries: ' +
+      [
+        hasSkill(p, 'plug') && 'plug',
+        hasSkill(p, 'clip') && `paperclip ${p.cd.clip > 0 ? 'in ' + p.cd.clip.toFixed(1) + 's' : 'ready'}`,
+        hasSkill(p, 'pad') && `datapad ${p.padOut ? 'out' : p.cd.pad > 0 ? 'in ' + p.cd.pad.toFixed(1) + 's' : 'ready'}`,
+        hasSkill(p, 'emp') && `EMP ${p.ammo.emp}`,
+      ].filter(Boolean).join(', '),
   );
   const labels = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   s.enemies.forEach((e, n) => {
@@ -102,7 +143,7 @@ function report(w, radius = 15) {
     things.push(d.type === 'door' ? `${d.id} door ${d.open ? 'open' : d.auto ? 'shut (machines only)' : d.remote ? 'shut (remote)' : d.requires && !s.flags[d.requires] ? 'locked' : 'shut'} (${d.x},${d.y})` : d.type === 'container' ? `${d.id} dumpster (${d.x},${d.y})` : `${d.id} "${d.label}"${d.used ? ' done' : ''} (${d.x},${d.y})`);
   }
   for (const b of s.bodies) if (!b.carried && !b.stashed && inView(b.x, b.y)) things.push(`body of ${b.src} (${b.x.toFixed(1)},${b.y.toFixed(1)})${b.found ? ' FOUND' : ''}`);
-  for (const it of s.items) if (inView(it.x, it.y)) things.push(`${it.type === 'pickup' ? it.name : it.type === 'pad' ? 'datapad' : 'paperclip'} (${it.x.toFixed(1)},${it.y.toFixed(1)})`);
+  for (const it of s.items) if (inView(it.x, it.y)) things.push(`${it.type === 'pickup' ? it.name + ' (walk over it to take it)' : it.type === 'pad' ? 'datapad' : 'paperclip'} (${it.x.toFixed(1)},${it.y.toFixed(1)})`);
   for (const z of w.level.zones) if (z.kind === 'exit' && inView(z.x + z.w / 2, z.y + z.h / 2)) things.push(`exit "${z.id}" (${z.x}..${z.x + z.w},${z.y}..${z.y + z.h})`);
   if (things.length) console.log('THINGS: ' + things.join(' · '));
   console.log('GOALS: ' + w.level.json.objectives.map((o) => `[${s.objectives[o.id] ? 'x' : ' '}] ${o.text}`).join('  ') + ` · alarms ${s.stats.alarms}, switched off ${s.stats.kills}, bodies found ${s.stats.bodiesFound}${s.alarmT > 0 ? ' · ALARM' : ''}`);
@@ -162,6 +203,7 @@ function runFor(w, done, maxSeconds, careful, log) {
       }
     } else seenSince = null;
     if (careful && trouble) return 'stopped: you are in trouble';
+    if (intros(w) && careful) return 'something new: read the field note below';
     if (done()) break;
     if (s.t >= end) {
       if (steps) log.push(`          (${steps} noisy footsteps)`);
@@ -211,12 +253,19 @@ function orders(w, text) {
         continue;
       case 'plug':
       case 'emp':
-        ok = command(w, { type: verb, id: who });
-        if (!ok && !s.enemies.some((e) => e.id === who)) log.push(`  ?? there is no machine called "${a}"`);
-        break;
       case 'clip':
       case 'pad':
-        ok = command(w, { type: verb, x: +a, y: +b });
+        if (!hasSkill(p, verb)) {
+          log.push(`  ?? he does not carry that on this mission (${Object.keys(SKILLS).filter((k) => hasSkill(p, k)).join(', ')} only)`);
+          ok = false;
+          break;
+        }
+        intros(w, verb); // reaching for a weapon for the first time: its note comes up
+        if (verb === 'clip' || verb === 'pad') ok = command(w, { type: verb, x: +a, y: +b });
+        else {
+          ok = command(w, { type: verb, id: who });
+          if (!ok && !s.enemies.some((e) => e.id === who)) log.push(`  ?? there is no machine called "${a}"`);
+        }
         break;
       case 'pickup': {
         const pad = s.items.find((it) => it.type === 'pad');
@@ -263,6 +312,7 @@ if (cmd === 'new') {
   store(ses, w);
   console.log(`${w.level.json.title} (${w.level.json.source})\n${(w.level.json.briefing || []).join('\n')}\n`);
   if (log.length) console.log(log.join('\n'));
+  printNotes(pending, w);
   report(w, +flags.radius || 15);
 } else if (cmd === 'legend') {
   const lines = readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1);
@@ -270,6 +320,11 @@ if (cmd === 'new') {
 } else if (cmd === 'look') {
   const { w } = open();
   report(w, more[0] !== undefined ? +more[0] : 15);
+} else if (cmd === 'notes') {
+  const { w } = open();
+  const all = [...[...known.enemies].map((id) => ({ kind: 'enemy', id })), ...[...known.weapons].map((id) => ({ kind: 'weapon', id }))];
+  if (all.length) printNotes(all, w);
+  else console.log('no field notes yet: they appear as you meet machines and reach for weapons');
 } else if (cmd === 'save' || cmd === 'load' || cmd === 'undo') {
   const { ses, w } = open();
   const slot = cmd === 'undo' ? '_undo' : more[0] || 'quick';
@@ -305,6 +360,12 @@ if (cmd === 'new') {
   console.log(`[${t0.toFixed(1)}s → ${w.state.t.toFixed(1)}s]`);
   if (log.length) console.log(log.join('\n'));
   if (stopped) console.log(`!! ${stopped}`);
+  // Stopping early stops the clock, not him: say so, since it is easy to take for a refusal.
+  const pl = w.state.player;
+  const doing = pl.action ? pl.action.kind : pl.intent ? pl.intent.kind : pl.path ? 'walking' : null;
+  const committed = pl.action && !pl.action.cancel;
+  if (stopped && doing && w.state.status === 'playing') console.log(`   (he is still at it: ${doing}. "!wait 1" lets it go on${committed ? '; it is too far along to call off' : ', "stop" calls it off'})`);
+  printNotes(pending, w);
   report(w, +flags.radius || 15);
 } else {
   console.error('usage: node tools/play.mjs new <level> | "<orders>" | look [radius] | save <slot> | load <slot> | undo | shot <out.png> [zoom]');

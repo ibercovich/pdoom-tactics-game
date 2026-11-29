@@ -61,7 +61,7 @@ export class Assets {
       jobs.push(
         loadImage(this.base + m.src)
           .then((img) => {
-            this.tex[name] = { img, span: m.span, size: img.width, color: m.color };
+            this.tex[name] = { img, span: m.span, size: img.width, color: m.color, lit: m.lit || null };
           })
           .catch(() => {})
           .then(tick),

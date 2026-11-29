@@ -14,11 +14,15 @@
 //   screen=title|pause|won|lost   show that screen
 //   state=<url>     with level: load a saved state (as written by tools/play.mjs) into it
 //   watch=<session> show a tools/play.mjs session and keep up with it as it is played
+//   cards=0         no field-note boxes (they are also off under script, warp, state, watch and selftest)
+//   card=enemy:scout | card=weapon:clip   show that box straight away;  notes=open  open the Notes panel;
+//   notes=all       treat every machine and weapon as already met;  notes=reset  forget them all
+//   film=1          nothing moves until RTT.film.step(dt) is called: for tools/film.mjs, which records frame by frame
 //   selftest=1      with level: drive the page with real mouse and key events and report to the console
 
 import { Assets } from '../render/assets.js';
 import { Renderer } from '../render/renderer.js';
-import { createWorld, step, command, saveState, loadState, bonusResults, TICK } from '../sim/world.js';
+import { createWorld, step, command, saveState, loadState, bonusResults, canEmp, TICK } from '../sim/world.js';
 import { makeDriver } from '../sim/driver.js';
 import { ascii } from '../sim/debug.js';
 import { SKILLS, ENEMY } from '../defs/units.js';
@@ -26,12 +30,19 @@ import { canPlug, isActive } from '../sim/ai.js';
 import { Hud } from './hud.js';
 import { Sound } from './audio.js';
 import { store, savedLevels } from './store.js';
+import { Notes } from './notes.js';
+import { Voice } from './voice.js';
+import { ENEMY_NOTES, WEAPON_NOTES, WEAPON_ORDER, MARK } from '../defs/notes.js';
+import { dist } from '../sim/util.js';
+import { dueNotes } from '../sim/intro.js';
+import { hasSkill } from '../defs/units.js';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('view');
 const assets = new Assets('');
 const renderer = new Renderer(canvas, assets);
 const sound = new Sound();
+const voice = new Voice(sound);
 
 const game = {
   mode: 'boot', // boot | title | briefing | play | paused | over
@@ -44,21 +55,119 @@ const game = {
   stored: null, // a quick save found in the database when the briefing opened
   progress: {},
   mine: [], // levels saved in this browser
+  known: { enemies: new Set(), weapons: new Set() }, // what the field notes have covered so far
+  introTick: 0,
   script: null,
   follow: params.get('follow') !== '0', // keep him on screen; panning by hand suspends it until the next order
   followPause: false,
   frozen: false,
+  filming: new URLSearchParams(location.search).has('film'), // the loop stands still; RTT.film.step drives it
   ui: { mode: null, hover: null, pinned: null, showAll: params.get('cones') !== '0', cursor: null, marker: null, highlight: false, modeOk: true, time: 0 },
 };
 const mouse = { x: 0, y: 0, down: false, rdown: false, dragged: false, sx: 0, sy: 0, lastClick: 0, lastX: 0, lastY: 0, inside: false };
 const keys = new Set();
 
 
-const QUIPS = {
-  off: ['Shut it down.', 'Off.', 'Not aligned. Not running.', 'One fewer.', 'It would have done the same to us, only slower.'],
-  spotted: ['I updated too slowly.', 'That was a mistake.', 'Predictable. I should have predicted it.'],
-};
-const pickQuip = (list) => list[Math.floor(Math.random() * list.length)];
+const notes = new Notes(assets, game.known);
+notes.carried = (name) => !!game.world && hasSkill(game.world.state.player, name);
+// Boxes pop up by themselves only when a person is playing, not under a script or a tool.
+const cardsOn = !['script', 'warp', 'state', 'watch', 'selftest', 'film'].some((k) => params.has(k)) && params.get('cards') !== '0';
+const has = hasSkill;
+
+function saveKnown() {
+  store.set('notes', { enemies: [...game.known.enemies], weapons: [...game.known.weapons] }).catch(() => {});
+}
+
+/** Pause and show field notes; the game carries on when the last is dismissed. */
+function showNotes(list) {
+  if (!list.length || game.mode !== 'play') return;
+  game.mode = 'card';
+  game.ui.mode = null;
+  const pinned = game.ui.pinned;
+  notes.onShow = (note) => {
+    // A machine's note stands to one side of the screen, and the view is slid
+    // so the machine it is about shows in the space left, its cone picked out.
+    const s = game.world.state;
+    const cam = renderer.cam;
+    const box = notes.el;
+    box.style.justifyContent = '';
+    box.style.padding = '';
+    if (note.kind !== 'enemy') return;
+    const e = s.enemies.filter((q) => q.kind === note.id && isActive(q) && onScreen(q)).sort((a, b) => dist(a.x, a.y, s.player.x, s.player.y) - dist(b.x, b.y, s.player.x, s.player.y))[0];
+    if (!e) return;
+    game.ui.pinned = e.id;
+    const width = box.firstElementChild.getBoundingClientRect().width;
+    const free = cam.vw - width - 24; // the strip left beside the box
+    if (free < 220) return;
+    const [sx, sy] = cam.toScreen(e.x, e.y, 0.6);
+    const left = sx < cam.vw / 2; // the machine keeps its side of the screen; the box takes the other
+    box.style.justifyContent = left ? 'flex-end' : 'flex-start';
+    box.style.padding = '0 24px';
+    cam.x += (sx - (left ? free / 2 : cam.vw - free / 2)) / cam.zoom;
+    cam.y += (sy - cam.vh * 0.46) / cam.zoom;
+    cam.clamp();
+    game.followPause = true;
+  };
+  notes.show(list, () => {
+    game.ui.pinned = pinned;
+    game.followPause = false;
+    if (game.mode === 'card') game.mode = 'play';
+    for (const n of list) if (n.kind === 'weapon') hud.flash(n.id);
+    saveKnown();
+  });
+}
+
+/** Is this machine on the screen, clear of the panels round the edge? (Wherever the view is: he may be scouting ahead with the camera.) */
+function onScreen(e) {
+  const cam = renderer.cam;
+  const [sx, sy] = cam.toScreen(e.x, e.y, 0.6);
+  return sx > 60 && sy > 90 && sx < cam.vw - 60 && sy < cam.vh - 130;
+}
+
+/**
+ * Anything new? A kind of machine that has just come into view, or a weapon
+ * whose moment has come (src/sim/intro.js decides). `reach` is a weapon he is
+ * reaching for: it is explained first. Returns whether a box went up.
+ */
+function checkIntros(reach = null) {
+  const list = dueNotes(game.world, game.known, onScreen, reach);
+  showNotes(list);
+  return list.length > 0;
+}
+
+function openNotes() {
+  if (game.mode !== 'play') return;
+  game.mode = 'card';
+  game.ui.mode = null;
+  notes.showPanel(() => {
+    if (game.mode === 'card') game.mode = 'play';
+  });
+}
+
+/**
+ * Something has happened that Eliezer might remark on (the occasions are in
+ * src/defs/voice.js). If he does, the line is spoken and shown over his head.
+ */
+function remark(occasion, color = '#8ff3ff') {
+  const l = voice.bark(occasion);
+  if (l) renderer.say('player', l.text, color);
+  return !!l;
+}
+
+function toggleVoice() {
+  voice.on = !voice.on;
+  if (!voice.on) voice.stop();
+  hud.button('voice', voice.on);
+  hud.toast(voice.on ? 'Eliezer speaks his mind' : 'Eliezer keeps it to himself');
+  store.set('voice', voice.on).catch(() => {});
+}
+
+/** Clicking on him, or his portrait: he answers, as anyone would. */
+function selectHim() {
+  if (game.mode !== 'play') return;
+  sound.play('click');
+  remark('select');
+}
 
 const hud = new Hud(
   {
@@ -72,6 +181,15 @@ const hud = new Hud(
       else if (name === 'pause') togglePause();
       else if (name === 'cones') toggleCones();
       else if (name === 'mute') toggleMute();
+      else if (name === 'voice') toggleVoice();
+      else if (name === 'hero') {
+        if (game.mode !== 'play') return;
+        const p = game.world.state.player;
+        renderer.cam.lookAt(p.x, p.y);
+        game.followPause = false;
+        selectHim();
+      }
+      else if (name === 'notes') openNotes();
       else if (name === 'follow') {
         game.follow = !game.follow;
         game.followPause = false;
@@ -94,6 +212,12 @@ const hud = new Hud(
       else if (what === 'restart') restart();
       else if (what === 'load') quickLoad();
       else if (what === 'next') nextMission();
+      else if (what === 'resetnotes') {
+        game.known.enemies.clear();
+        game.known.weapons.clear();
+        saveKnown();
+        hud.toast('field notes forgotten: they will be shown again');
+      }
     },
   },
   assets,
@@ -127,7 +251,7 @@ async function openBriefing(id) {
   game.stored = (await store.get(`save:${game.json.id}`).catch(() => null)) || null;
   game.mode = 'briefing';
   hud.show(false);
-  hud.briefing(game.json, game.stored);
+  hud.briefing(game.json, game.stored, game.known);
 }
 
 function startMission(resume = false) {
@@ -216,6 +340,7 @@ function quickLoad() {
 function endMission() {
   const w = game.world;
   const won = w.state.status === 'won';
+  remark(won ? 'won' : 'lost', won ? '#8ff3ff' : '#ffb3b3');
   game.mode = 'over';
   game.ui.mode = null;
   sound.play(won ? 'won' : 'lost');
@@ -241,6 +366,9 @@ function order(c) {
   if (ok) {
     sound.play('order');
     game.followPause = false;
+    // He acknowledges an order, when he has been quiet long enough for it not to grate.
+    const occasion = c.type === 'move' ? (c.run ? 'run' : 'move') : ['plug', 'clip', 'pad', 'emp', 'carry', 'stash', 'use'].includes(c.type) ? c.type : null;
+    if (occasion) remark(occasion);
   }
   return ok;
 }
@@ -248,6 +376,9 @@ function order(c) {
 function setMode(name) {
   if (game.mode !== 'play') return;
   const p = game.world.state.player;
+  if (name && !has(p, name)) return;
+  // The first time he reaches for a weapon, say what it does before it is used.
+  if (name && cardsOn && !game.known.weapons.has(name) && checkIntros(name)) return;
   if (name && p.carrying) {
     hud.toast('hands full: X drops the body');
     return;
@@ -294,8 +425,15 @@ function leftClick(double) {
       }
     }
   }
+  // A click on the man himself is a word with him, not an order to walk to where he stands.
+  const [hx, hy] = renderer.cam.toScreen(p.x, p.y, p.crouch ? 0.35 : 0.6);
+  const z = renderer.cam.zoom;
+  if (!double && Math.abs(mouse.x - hx) < 13 * z && Math.abs(mouse.y - hy) < (p.crouch ? 16 : 26) * z) return void selectHim();
   if (order({ type: 'move', x: c.x, y: c.y, run: double })) game.ui.marker = { x: c.x, y: c.y, t: game.ui.time, run: double };
-  else if (!p.action) hud.toast('no way to get there');
+  else if (!p.action) {
+    hud.toast('no way to get there');
+    remark('refuse');
+  }
 }
 
 function handleEvent(ev) {
@@ -303,10 +441,11 @@ function handleEvent(ev) {
   switch (ev.type) {
     case 'say':
       hud.say(ev.text, ev.who);
+      if (!ev.who || ev.who === 'eliezer') voice.speak(ev.text);
       break;
     case 'sfx':
       sound.play(ev.name);
-      if (ev.name === 'powerdown' && Math.random() < 0.4) renderer.say('player', pickQuip(QUIPS.off), '#8ff3ff');
+      if (ev.name === 'powerdown') remark('off');
       break;
     case 'noise':
       if (ev.kind === 'clip') sound.play('clip');
@@ -319,7 +458,7 @@ function handleEvent(ev) {
       break;
     case 'spotted':
       sound.play('spotted');
-      if (Math.random() < 0.6) renderer.say('player', pickQuip(QUIPS.spotted), '#ffb3b3');
+      remark('spotted', '#ffb3b3');
       break;
     case 'alarm':
       sound.play('alarm');
@@ -328,6 +467,7 @@ function handleEvent(ev) {
       if (!ev.emp) {
         sound.play('shot');
         sound.play('hurt');
+        remark('hurt', '#ffb3b3');
       }
       break;
     case 'objective':
@@ -348,9 +488,11 @@ function tick() {
       game.script = null;
     }
   }
+  const alarm = w.state.alarmT > 0;
   step(w);
   for (const ev of w.events) handleEvent(ev);
   w.events.length = 0;
+  if (alarm && w.state.alarmT <= 0 && w.state.status === 'playing') remark('clear');
   if (w.state.status !== 'playing') endMission();
 }
 
@@ -420,6 +562,11 @@ window.addEventListener('keydown', (ev) => {
   sound.unlock();
   if (k === 'F5' || k === 'F8' || k === 'Tab' || k === ' ' || k.startsWith('Arrow')) ev.preventDefault();
   if (ev.repeat) return;
+  if (notes.open) {
+    // A field note is up: Enter, space or Esc moves on; nothing else gets through.
+    notes.key(k);
+    return;
+  }
   keys.add(k);
   if (k === 'Escape') {
     if (game.ui.mode) game.ui.mode = null;
@@ -429,7 +576,9 @@ window.addEventListener('keydown', (ev) => {
   if (k === 'p') return togglePause();
   if (k === 'F8') return quickLoad();
   if (k === 'm') return toggleMute();
+  if (k === 'b') return toggleVoice();
   if (game.mode !== 'play') return;
+  if (k === 'n') return openNotes();
   const skill = { a: 'plug', s: 'clip', d: 'pad', f: 'emp', 1: 'plug', 2: 'clip', 3: 'pad', 4: 'emp' }[k];
   if (skill) return setMode(game.ui.mode === skill ? null : skill);
   if (k === ' ') order({ type: 'crouch' });
@@ -463,6 +612,13 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  // While a film is being made the recorder calls advance() itself, one exact frame at a time.
+  if (!game.filming) advance(dt);
+  requestAnimationFrame(frame);
+}
+
+/** Everything one frame does: let `dt` seconds pass, move the camera, draw. */
+function advance(dt) {
   const w = game.world;
   if (w) {
     if (game.mode === 'play' && !game.frozen) {
@@ -498,17 +654,20 @@ function frame(now) {
       cam.y += (dy / cam.zoom) * k;
     }
     cam.clamp();
+    if (cardsOn && game.mode === 'play' && !game.frozen && ++game.introTick % 8 === 0) checkIntros();
     game.ui.time = w.state.t;
     game.ui.cursor = mouse.inside ? cam.toWorld(mouse.x, mouse.y) : null;
     game.ui.hover = mouse.inside && game.mode === 'play' && !mouse.dragged ? renderer.pick(mouse.x, mouse.y) : null;
     const m = game.ui.mode;
     const h = game.ui.hover;
-    game.ui.modeOk = !m || m === 'clip' || m === 'pad' || (!!h && h.type === 'enemy' && isActive(h.obj) && (m === 'emp' || canPlug(h.obj, w.state.player)));
+    game.ui.modeOk = !m || m === 'clip' || m === 'pad' || (!!h && h.type === 'enemy' && isActive(h.obj) && (m === 'emp' ? canEmp(w, h.obj) : canPlug(h.obj, w.state.player)));
     canvas.style.cursor = m ? 'crosshair' : h ? 'pointer' : 'default';
     renderer.draw(game.ui, dt);
     hud.update(game);
+    // A machine that is pinned or under the cursor gets its short note beside the portrait.
+    const seen = game.mode === 'play' ? (h && h.type === 'enemy' ? h.obj : w.state.enemies.find((e) => e.id === game.ui.pinned)) : null;
+    hud.inspect(seen && game.known.enemies.has(seen.kind) ? seen.kind : null, WEAPON_ORDER.filter((k) => notes.carried(k)));
   }
-  requestAnimationFrame(frame);
 }
 
 // ----------------------------------------------------------------- boot
@@ -521,7 +680,17 @@ async function boot() {
   } catch {
     /* no index: an empty menu */
   }
+  voice.load();
+  voice.on = (await store.get('voice').catch(() => null)) !== false;
   game.progress = (await store.get('progress').catch(() => null)) || {};
+  const told = params.get('notes') === 'reset' ? null : await store.get('notes').catch(() => null);
+  for (const k of (told && told.enemies) || []) game.known.enemies.add(k);
+  for (const k of (told && told.weapons) || []) game.known.weapons.add(k);
+  if (params.get('notes') === 'reset') saveKnown();
+  if (params.get('notes') === 'all' || params.get('notes') === 'open') {
+    for (const k of Object.keys(ENEMY_NOTES)) game.known.enemies.add(k);
+    for (const k of Object.keys(WEAPON_NOTES)) game.known.weapons.add(k);
+  }
   // Progress used to live in localStorage: carry it over once.
   try {
     const old = JSON.parse(localStorage.getItem('rtt.progress') || 'null');
@@ -537,6 +706,7 @@ async function boot() {
   document.getElementById('loading').remove();
   hud.button('cones', game.ui.showAll);
   hud.button('mute', true);
+  hud.button('voice', voice.on);
   hud.button('follow', game.follow);
 
   if (params.has('watch')) return watchSession(params.get('watch') || 'main');
@@ -546,7 +716,7 @@ async function boot() {
     game.json = await fetchLevel(id);
     if (params.get('brief') === '1') {
       game.mode = 'briefing';
-      hud.briefing(game.json);
+      hud.briefing(game.json, null, game.known);
     } else {
       startMission();
       const w = game.world;
@@ -576,6 +746,11 @@ async function boot() {
       } else renderer.cam.lookAt(w.state.player.x, w.state.player.y);
       renderer.buildBudget = 64;
       if (params.has('selftest')) selftest();
+      if (params.has('card')) {
+        const [kind, id] = params.get('card').split(':');
+        (kind === 'enemy' ? game.known.enemies : game.known.weapons).add(id);
+        showNotes([{ kind, id }]);
+      } else if (params.get('notes') === 'open') openNotes();
       const scr = params.get('screen');
       if (scr === 'pause') togglePause();
       else if (scr === 'won' || scr === 'lost') {
@@ -671,11 +846,50 @@ function selftest() {
   run(1.5);
   expect(s.items.some((it) => it.type === 'clip'), 'the paperclip lands');
 
-  tap('d');
-  expect(game.ui.mode === 'pad', 'D arms the datapad');
-  mouseEv(canvas, 'mousedown', tx, ty, 2);
-  mouseEv(window, 'mouseup', tx, ty, 2);
-  expect(game.ui.mode === null, 'a right-click cancels it');
+  // Arm a weapon and call it off; a weapon this mission does not give him cannot be armed at all.
+  for (const [k, name] of [['a', 'plug'], ['d', 'pad'], ['f', 'emp']]) {
+    tap(k);
+    if (has(p(), name)) {
+      expect(game.ui.mode === name, `${k.toUpperCase()} arms the ${name}`);
+      mouseEv(canvas, 'mousedown', tx, ty, 2);
+      mouseEv(window, 'mouseup', tx, ty, 2);
+      expect(game.ui.mode === null, 'a right-click cancels it');
+    } else {
+      expect(game.ui.mode === null, `${k.toUpperCase()} does nothing: he does not carry the ${name}`);
+      hud.update(game);
+      expect(hud.btn[name].classList.contains('locked'), `the ${name} has no button`);
+    }
+  }
+
+  // A click on the man himself: he answers, and does not set off anywhere.
+  command(w, { type: 'stop' });
+  run(0.2);
+  voice.on = true;
+  voice.stop();
+  mouseEv(canvas, 'mousemove', p().x, p().y);
+  mouseEv(canvas, 'mousedown', p().x, p().y);
+  expect(!p().path && !!voice.cur, 'a click on Eliezer gets a word out of him, not a walk');
+  mouseEv(window, 'mouseup', p().x, p().y);
+  voice.stop();
+  tap('b');
+  expect(!voice.on && voice.bark('select') === null, 'B silences him');
+  tap('b');
+  expect(voice.on, 'B again lets him speak');
+
+  // Field notes: the panel on N, and a box that holds the game until it is dismissed.
+  tap('n');
+  expect(game.mode === 'card' && notes.open, 'N opens the field notes');
+  tap('Escape');
+  expect(game.mode === 'play' && !notes.open, 'Esc closes them');
+  showNotes([{ kind: 'enemy', id: 'scout' }, { kind: 'weapon', id: 'plug' }]);
+  const t0 = s.t;
+  run(0.5);
+  expect(game.mode === 'card' && s.t === t0, 'a field note stops the clock');
+  expect(document.querySelector('#note h3').textContent.includes('Stumbler'), 'the first note is up');
+  tap('Enter');
+  expect(game.mode === 'card' && document.querySelector('#note h3').textContent.includes('Pull the Plug'), 'Enter goes on to the next');
+  tap('Enter');
+  expect(game.mode === 'play' && !notes.open, 'and the last one hands the game back');
 
   tap('F5');
   expect(!!game.quick, 'F5 saves');
@@ -704,7 +918,7 @@ function selftest() {
 
   // Let a few frames draw, then report with how long a frame takes.
   setTimeout(() => {
-    console.log(`${fails.length ? 'selftest FAILED: ' + fails.join('; ') : 'selftest ok: walk, crouch, paperclip, cancel, save, load, zoom, pan, pause'} · frame ${renderer.frameMs.toFixed(2)} ms`);
+    console.log(`${fails.length ? 'selftest FAILED: ' + fails.join('; ') : 'selftest ok: walk, crouch, paperclip, weapons carried, voice, field notes, save, load, zoom, pan, pause'} · frame ${renderer.frameMs.toFixed(2)} ms`);
   }, 600);
 }
 
@@ -713,7 +927,13 @@ window.RTT = {
   game,
   renderer,
   sound,
+  voice,
   store,
+  notes,
+  // Recording: with ?film=1 the game stands still, and each call here is one frame of exactly `dt` seconds.
+  film: { step: (dt) => advance(dt) },
+  remark,
+  showNotes,
   cmd: (c) => order(c),
   ascii: (opts) => ascii(game.world, opts),
   state: () => game.world && game.world.state,

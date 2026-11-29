@@ -43,8 +43,9 @@ export const BLOCKS = {
   M: box('wall_metal', 'Metal wall', 1.7, 'wall_metal', 'roof_metal'),
   L: box('wall_lab', 'Lab wall', 1.7, 'wall_lab', 'roof_metal'),
   G: box('wall_glass', 'Glass wall', 1.7, 'wall_glass', 'roof_metal', { vis: 0, glass: true }),
-  // A wall drawn cut short so the room behind it can be seen; it still blocks sight.
-  N: box('wall_cut', 'Cutaway wall', 0.7, 'wall_lab', 'roof_metal', { vis: 2 }),
+  // The wall of a room you look into: drawn as a thin panel cut off low, so the
+  // inside can be seen. It still blocks sight and movement like any wall.
+  N: box('wall_cut', 'Room wall (cutaway)', 0.85, 'wall_lab', 'roof_metal', { vis: 2, thin: 0.2, cut: true }),
   H: box('building', 'Building', 4.4, 'facade', 'roof_gravel', { variants: 4 }),
   K: box('tower', 'Tower', 7, 'facade_tower', 'roof_gravel', { variants: 4 }),
   J: box('hall', 'Datacentre hall', 2.8, 'wall_hall', 'roof_metal', { variants: 2 }),

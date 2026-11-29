@@ -5,6 +5,7 @@
 import { Camera, HW, HH, ZH, isoX, isoY, makeCanvas } from './iso.js';
 import { Ground, hexA } from './ground.js';
 import { BlockArt, buildStatics } from './blocks.js';
+import { layoutWalls } from './walls.js';
 import { drawEliezer, drawRobot, drawBody, drawCamera, drawSheet, shadow, screenDir, stateTone, STATE_COLOR } from './units.js';
 import { coneShape } from '../sim/vision.js';
 import { ENEMY, SKILLS } from '../defs/units.js';
@@ -53,7 +54,7 @@ export class Renderer {
     const { statics, lights, contact } = buildStatics(world.level, this.art);
     this.statics = statics;
     this.lights = lights;
-    const groundLights = lights.slice();
+    const groundLights = lights.filter((l) => !l.glow);
     for (const d of world.state.devices) if (d.type === 'terminal' && d.look !== 'rack') groundLights.push({ x: d.x, y: d.y, color: '#28e0ff', r: 2.2, a: 0.3 });
     this.ground = new Ground(world.level, this.assets, groundLights, contact, this.dpr > 1 ? 1.5 : 1);
     this.maxH = statics.reduce((m, s) => Math.max(m, s.h), 64);
@@ -76,7 +77,7 @@ export class Renderer {
     const { statics, lights, contact } = buildStatics(world.level, this.art);
     this.statics = statics;
     this.lights = lights;
-    const groundLights = lights.slice();
+    const groundLights = lights.filter((l) => !l.glow);
     for (const d of world.state.devices) if (d.type === 'terminal' && d.look !== 'rack') groundLights.push({ x: d.x, y: d.y, color: '#28e0ff', r: 2.2, a: 0.3 });
     this.maxH = statics.reduce((m, s) => Math.max(m, s.h), 64);
     this.ground.update(world.level, groundLights, contact, i0, j0, i1, j1, groundChanged);
@@ -512,6 +513,24 @@ export class Renderer {
     if (K.fixed) {
       g.translate(isoX(e.x, e.y), isoY(e.x, e.y, 1.75));
       g.globalAlpha = alpha;
+      // A camera over open ground or a low wall stands on a pole of its own.
+      const lvl = this.world.level;
+      const under = lvl.blockAt(Math.floor(e.x), Math.floor(e.y));
+      const top = under && under.shape === 'box' ? under.h : 0;
+      if (top < 1.4) {
+        g.strokeStyle = '#171d25';
+        g.lineWidth = 2.6;
+        g.beginPath();
+        g.moveTo(0, 12);
+        g.lineTo(0, (1.75 - top) * ZH);
+        g.stroke();
+        g.strokeStyle = 'rgba(120,140,160,0.35)';
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.moveTo(-0.9, 12);
+        g.lineTo(-0.9, (1.75 - top) * ZH);
+        g.stroke();
+      }
       drawCamera(g, { lx: l.fx, ly: l.fy, tone: stateTone(e), off: e.state === 'off' || e.disabled });
     } else {
       let x = isoX(e.x, e.y);
@@ -553,16 +572,22 @@ export class Renderer {
     const cx = isoX(d.x, d.y);
     const cy = isoY(d.x, d.y);
     if (d.type === 'door') {
-      const sp = this.art.door(d.open);
+      const info = layoutWalls(this.world.level).doors.get(d.j * this.world.W + d.i) || { axis: 'x', h: 1.5 };
+      const sp = this.art.doorPanel(info.axis, d.open, info.h);
       g.drawImage(sp.img, isoX(d.i, d.j) + sp.ox, isoY(d.i, d.j) + sp.oy, sp.w, sp.h);
+      // A light on each post: green can be opened, red is locked, amber opens only for machines.
       const locked = d.remote || (d.requires && !s.flags[d.requires]);
       const col = d.auto ? '#ffb020' : locked ? '#ff4545' : '#3dffb4';
-      const y = d.open ? cy - 3 : cy - 1.5 * ZH + 6;
+      const posts = info.axis === 'x' ? [[d.i + 0.05, d.j + 0.5], [d.i + 0.95, d.j + 0.5]] : [[d.i + 0.5, d.j + 0.05], [d.i + 0.5, d.j + 0.95]];
       g.save();
       g.shadowColor = col;
-      g.shadowBlur = 8;
+      g.shadowBlur = 9;
       g.fillStyle = col;
-      g.fillRect(cx - 9, y, 18, 2.2);
+      for (const [x, y] of posts) {
+        g.beginPath();
+        g.arc(isoX(x, y), isoY(x, y, sp.post) - 1.5, 2.3, 0, 6.3);
+        g.fill();
+      }
       g.restore();
       return;
     }
@@ -673,6 +698,7 @@ export class Renderer {
   drawGlows(g, view, time) {
     g.globalCompositeOperation = 'lighter';
     for (const l of this.lights) {
+      if (l.ground) continue;
       const x = isoX(l.x, l.y);
       const y = isoY(l.x, l.y, l.z || 0);
       const r = l.r * 13;

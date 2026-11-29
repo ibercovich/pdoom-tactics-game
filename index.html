@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>p(doom) Tactics</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo/mark.svg">
+<link rel="apple-touch-icon" href="assets/logo/mark-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="game">
@@ -24,9 +26,11 @@
     <div class="btns">
       <button data-act="save" title="Quick save (F5)">SAVE</button>
       <button data-act="load" title="Quick load (F8)">LOAD</button>
+      <button data-act="notes" title="Field notes: every machine and weapon met so far (N)">NOTES</button>
       <button data-act="follow" title="Camera keeps Eliezer in view">CAM</button>
       <button data-act="cones" title="Show every view cone, or only the ones that matter (V)">CONES</button>
       <button data-act="mute" title="Sound on/off (M)">SND</button>
+      <button data-act="voice" title="Eliezer's remarks on/off (B)">VOICE</button>
       <button data-act="pause" title="Pause (P or Esc)">II</button>
     </div>
   </div>
@@ -48,13 +52,15 @@
     <div class="panel" id="keys">
       <div><b>click</b> walk · <b>double-click</b> run</div>
       <div><b>right-click</b> a machine: pin its cone · <b>right-drag</b> / <b>arrows</b> camera</div>
-      <div><b>wheel</b> zoom · <b>C</b> centre · <b>H</b> names · <b>Tab</b> fast-forward</div>
+      <div><b>wheel</b> zoom · <b>C</b> centre · <b>H</b> names · <b>N</b> notes · <b>Tab</b> fast-forward</div>
     </div>
   </div>
 </div>
 
+<div id="inspect" hidden></div>
+<div id="note"></div>
 <div id="screen"></div>
-<div id="loading"><div class="box"><div class="t">p(doom) TACTICS</div><div class="bar"><i id="load-bar"></i></div></div></div>
+<div id="loading"><div class="box"><img src="assets/logo/logo.svg" alt="p(doom) Tactics"><div class="bar"><i id="load-bar"></i></div></div></div>
 
 <script type="module" src="src/game/main.js"></script>
 </body>
