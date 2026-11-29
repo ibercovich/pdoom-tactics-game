@@ -23,7 +23,8 @@
 import { Assets } from '../render/assets.js';
 import { Renderer } from '../render/renderer.js';
 import { createWorld, step, command, saveState, loadState, bonusResults, canEmp, canTech, TICK } from '../sim/world.js';
-import { rains, levelStamp } from '../sim/level.js';
+import { rains } from '../sim/level.js';
+import { levelForSave } from './patrol-saves.js';
 import { squad } from '../sim/squad.js';
 import { makeDriver } from '../sim/driver.js';
 import { ascii } from '../sim/debug.js';
@@ -56,6 +57,7 @@ const game = {
   acc: 0,
   quick: null, // the quick save for this mission, also written to the browser's database
   stored: null, // a quick save found in the database when the briefing opened
+  storedLevel: null,
   progress: {},
   mine: [], // levels saved in this browser
   known: { field: new Set(), enemies: new Set(), weapons: new Set() }, // what the field notes have covered so far
@@ -255,11 +257,15 @@ async function openBriefing(id) {
   game.json = await fetchLevel(id);
   sound.setRain(rains(game.json));
   game.stored = (await store.get(`save:${game.json.id}`).catch(() => null)) || null;
-  // A quick save made on another version of this level (the map has changed since, or it is somebody
-  // else's mission now) would put him inside a wall among machines that are not there: drop it.
-  if (game.stored && game.stored.stamp !== levelStamp(game.json)) {
-    game.stored = null;
-    store.del(`save:${game.json.id}`).catch(() => {});
+  game.storedLevel = null;
+  if (game.stored) {
+    try {
+      game.storedLevel = await levelForSave(game.json, game.stored.stamp);
+      if (!game.storedLevel) game.stored = null;
+    } catch {
+      game.stored = null; // Leave the saved state in storage so the player can retry.
+      hud.toast('Could not load the saved map. Reopen the briefing to retry.');
+    }
   }
   game.mode = 'briefing';
   hud.show(false);
@@ -267,7 +273,7 @@ async function openBriefing(id) {
 }
 
 function startMission(resume = false) {
-  const json = JSON.parse(JSON.stringify(game.json));
+  let json = structuredClone(resume && game.storedLevel ? game.storedLevel : game.json);
   game.world = createWorld(json);
   game.quick = null;
   if (resume && game.stored) {
@@ -275,7 +281,9 @@ function startMission(resume = false) {
       loadState(game.world, game.stored.state);
       game.quick = game.stored.state;
     } catch {
-      game.world = createWorld(json); // a save from an older version of the level: start afresh
+      json = structuredClone(game.json);
+      game.world = createWorld(json);
+      game.stored = game.storedLevel = null;
     }
   }
   game.script = null;
@@ -333,14 +341,21 @@ function toggleMute() {
 function quickSave() {
   if (game.mode !== 'play' || game.world.state.status !== 'playing') return;
   game.quick = saveState(game.world);
-  store.set(`save:${game.json.id}`, { state: game.quick, t: game.world.state.t, when: Date.now(), stamp: levelStamp(game.json) }).catch(() => {});
+  game.stored = { state: game.quick, t: game.world.state.t, when: Date.now(), stamp: game.world.state.stamp };
+  game.storedLevel = game.world.level.json;
+  store.set(`save:${game.json.id}`, game.stored).catch(() => {});
   hud.toast('saved');
   sound.play('click');
 }
 
 function quickLoad() {
+  if (!game.world) return;
+  if (!game.quick && game.storedLevel && game.stored?.stamp !== game.world.state.stamp) {
+    startMission(true);
+    return;
+  }
   if (!game.quick && game.stored) game.quick = game.stored.state;
-  if (!game.quick || !game.world) return;
+  if (!game.quick) return;
   try {
     loadState(game.world, game.quick);
   } catch {

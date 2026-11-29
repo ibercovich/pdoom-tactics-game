@@ -171,7 +171,7 @@
     {"id":"s4","type":"enemy","kind":"scout","x":13.5,"y":9.5,"facing":0,"route":[{"x":13.5,"y":9.5,"wait":2},{"x":53.5,"y":9.5,"wait":2}],"loop":"pingpong"},
     {"id":"s5","type":"enemy","kind":"scout","x":49.5,"y":17.5,"facing":90,"route":[{"x":49.5,"y":17.5,"wait":1},{"x":49.5,"y":27.5,"wait":2},{"x":52.5,"y":27.5,"wait":1},{"x":52.5,"y":17.5,"wait":2}]},
     {"id":"cam1","type":"enemy","kind":"camera","x":35.5,"y":26.6,"facing":90,"sweep":36,"group":"grid"},
-    {"id":"cam2","type":"enemy","kind":"camera","x":38.5,"y":7.2,"facing":90,"sweep":32,"group":"hallB"},
+    {"id":"cam2","type":"enemy","kind":"camera","x":36.5,"y":7.2,"facing":47,"sweep":32,"group":"hallB"},
     {"id":"b1","type":"terminal","x":24.5,"y":17.5,"look":"breaker","duration":2.5,"label":"Trip bank A","actions":[{"do":"flag","id":"b1"},{"do":"noise","radius":13},{"do":"say","text":"Hall A is dark. Somewhere a loss curve just stopped going down."}]},
     {"id":"b2","type":"terminal","x":33.5,"y":17.5,"look":"breaker","duration":2.5,"label":"Trip bank B","actions":[{"do":"flag","id":"b2"},{"do":"noise","radius":13},{"do":"disable","group":"hallB"},{"do":"say","text":"Hall B is dark, and the camera on its wall with it. They will blame the grid operator for an hour or so."}]},
     {"id":"b3","type":"terminal","x":42.5,"y":17.5,"look":"breaker","duration":2.5,"label":"Trip bank C","actions":[{"do":"flag","id":"b3"},{"do":"noise","radius":13},{"do":"say","text":"Hall C is dark. That one was mid-checkpoint."}]},

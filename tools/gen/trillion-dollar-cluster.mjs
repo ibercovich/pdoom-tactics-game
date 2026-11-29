@@ -96,7 +96,7 @@ export default function build() {
     route: [{ x: 49.5, y: 17.5, wait: 1 }, { x: 49.5, y: 27.5, wait: 2 }, { x: 52.5, y: 27.5, wait: 1 }, { x: 52.5, y: 17.5, wait: 2 }],
   });
   L.enemy('cam1', 'camera', 35.5, 26.6, 90, { sweep: 36, group: 'grid' });
-  L.enemy('cam2', 'camera', 38.5, 7.2, 90, { sweep: 32, group: 'hallB' });
+  L.enemy('cam2', 'camera', 36.5, 7.2, 47, { sweep: 32, group: 'hallB' });
   const breaker = (id, x, bank, extra = []) =>
     L.ent({
       id, type: 'terminal', x, y: 17.5, look: 'breaker', duration: 2.5, label: `Trip bank ${bank}`,

@@ -19,13 +19,13 @@ const load = id => JSON.parse(readFileSync(new URL('../levels/' + id + '.json', 
 const sum = bytes => createHash('sha256').update(bytes).digest('hex');
 const doc = load('covert-ai-projects');
 
-test('each of the 2,200 cells and the complete Jensen entity list match the original mission', () => {
+test('the rural restyle preserves all 2,200 rule cells and the reviewed Jensen patrols', () => {
   const { walk, vis, hide } = parseLevel(doc);
   assert.equal(sum(walk), 'ab50824b696e8105c6b31b559a0dc20111c23ddbe24d96dfe395ae96057ff10e');
   assert.equal(sum(vis.map(v => +(v === 2))), '2d14c950b4e2114e22e26bf8c9d473589f5e2f8cd44b403e4744a92672f44418');
   assert.equal(sum(vis.map(v => +(v === 1))), 'b489f016e90e140bde913d9736bb1c95775fcedb2b06b3309bed6066df0216d2');
   assert.equal(sum(hide), '011daa7d747bc14a33892c6fd558dac08c15a01f9741b7bf8a143ab00e2e892f');
-  assert.equal(sum(JSON.stringify(doc.entities)), 'e2453c065df5994b05f0984f7d1fd2d59f42c8c3cefd019c3a5af3f8da214d4f');
+  assert.equal(sum(JSON.stringify(doc.entities)), '71678a329ebe68fd76780328be4fd7a058c39b363950fe802fb8e66cd7068a6e');
 });
 
 test('harvest weather follows the shared weather switch and rereading the transform preserves edits', () => {

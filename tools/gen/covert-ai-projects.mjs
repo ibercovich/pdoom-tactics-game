@@ -88,7 +88,7 @@ export default function build() {
     loop: 'pingpong',
   });
   L.enemy('e1', 'enforcer', 40.5, 22.5, 180, {
-    route: [{ x: 40.5, y: 22.5, wait: 2 }, { x: 19.5, y: 22.5, wait: 3, look: 180 }],
+    route: [{ x: 40.5, y: 22.5, wait: 2 }, { x: 21.5, y: 22.5 }, { x: 21.5, y: 24.5, wait: 3, look: 90 }],
     loop: 'pingpong',
   });
   L.enemy('o1', 'overseer', 24.5, 17.5, 0, {

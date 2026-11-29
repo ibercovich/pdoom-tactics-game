@@ -228,12 +228,18 @@ export default function build() {
   sentry('slipWalker','scout',85,69,180,10);
   sentry('gateOfficial','official',78,68,0,4);
   sentry('apronOfficial','official',76,35,0,20);
-  patrol('quayOfficial','official',[[62,76,90,4],[66,76,90,4]]);
+  const inspector = (id, x, side) => L.enemy(id, 'official', x, 60.5, 90, {
+    route: [
+      { x, y: 60.5, wait: 5, look: 270 + side * 20 }, { x, y: 71.5 },
+      { x: x + side * 2, y: 71.5, wait: 3, look: side < 0 ? 180 : 0 },
+    ], loop: 'pingpong',
+  });
+  inspector('quayOfficial', 34.5, -1);
   const load = (id, x, y, label, tip) => terminal(id, x, y, 'gpu', label, 2,
     tip ? [{ do: 'say', who: 'hint', text: tip }] : [], je);
   load('bayCase',75,62,'Lift the freight bay GPUs');
   load('northCase',82,34,'Lift the north apron GPUs', 'Leave by the east end of the apron fence. Follow the service road south, then go behind the freight bay to its west trench door.');
-  load('westCase',19,60,'Lift the dispatch GPUs', 'Out by the south hatch and straight down to the road by the water, not up past the parked cars, where a walker patrols. Follow the road east over the low metal footbridge. On the far side turn up the bank at once, away from the water: an official walks the waterfront below, looking out to sea. Then make for the west trench door of the freight bay, and from there take the same way as the bay’s case.');
+  load('westCase',19,60,'Lift the dispatch GPUs', 'Take the south hatch and follow the waterfront road east. Both inspectors turn back toward the car park after checking the road. Watch from the dispatch end and cross behind the inspection. Beyond the low footbridge, turn up the bank toward the freight bay’s west trench door. Approach the lighter from the south.');
   // The barge lies beyond the quay edge, bow and open container towards land.
   L.b(85,71,6,2,' ').g(86,71,4,2,'m');
   terminal('lighter',89,71,'freight','Load the China container',2.5,[
@@ -261,5 +267,6 @@ export default function build() {
     {type:'noBodies',text:'Leave no machine in sight'},
     {type:'noEmp',text:'Keep the night quiet. Fire no EMP rounds.'},
   ];
+  inspector('inspectionPartner', 35.5, 1);
   return desertCampus(L.build());
 }

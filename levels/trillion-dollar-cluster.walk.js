@@ -9,6 +9,7 @@
 // to it, and a machine on its way to look at one breaker does not turn for the
 // next.
 export default function* walk(g) {
+  yield* g.wait(2); // Set off as the north camera begins its sweep.
   const lane = g.enemy('s4');
 
   // Up through the forest, wide of the Stumbler on the road.

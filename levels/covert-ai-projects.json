@@ -210,7 +210,15 @@
       36.65
     ]
   },
-  "canal": { "rect": [6, 20, 12, 2], "liftIntakeX": -1 },
+  "canal": {
+    "rect": [
+      6,
+      20,
+      12,
+      2
+    ],
+    "liftIntakeX": -1
+  },
   "railway": {
     "westY": 43,
     "eastY": 50,
@@ -316,7 +324,7 @@
     {"id":"s2","type":"enemy","kind":"scout","x":10.5,"y":22.5,"facing":0,"route":[{"x":10.5,"y":22.5,"wait":2.5,"look":135},{"x":15.5,"y":22.5,"wait":2}],"loop":"pingpong"},
     {"id":"s1","type":"enemy","kind":"scout","x":20.5,"y":30.5,"facing":0,"route":[{"x":20.5,"y":30.5,"wait":1},{"x":45.5,"y":30.5,"wait":2},{"x":45.5,"y":15.5,"wait":1},{"x":20.5,"y":15.5,"wait":2}]},
     {"id":"e2","type":"enemy","kind":"enforcer","x":31.5,"y":38.5,"facing":90,"route":[{"x":31.5,"y":38.5,"wait":3,"look":90},{"x":40.5,"y":38.5,"wait":3,"look":90}],"loop":"pingpong"},
-    {"id":"e1","type":"enemy","kind":"enforcer","x":40.5,"y":22.5,"facing":180,"route":[{"x":40.5,"y":22.5,"wait":2},{"x":19.5,"y":22.5,"wait":3,"look":180}],"loop":"pingpong"},
+    {"id":"e1","type":"enemy","kind":"enforcer","x":40.5,"y":22.5,"facing":180,"route":[{"x":40.5,"y":22.5,"wait":2},{"x":21.5,"y":22.5},{"x":21.5,"y":24.5,"wait":3,"look":90}],"loop":"pingpong"},
     {"id":"o1","type":"enemy","kind":"overseer","x":24.5,"y":17.5,"facing":0,"route":[{"x":24.5,"y":17.5,"wait":1.5},{"x":42.5,"y":17.5,"wait":1.5},{"x":42.5,"y":27.5,"wait":1.5},{"x":24.5,"y":27.5,"wait":1.5}]},
     {"id":"cam2","type":"enemy","kind":"camera","x":33.5,"y":29.9,"facing":90,"sweep":30,"group":"cams"},
     {"id":"cam3","type":"enemy","kind":"camera","x":23.2,"y":15.9,"facing":135,"sweep":30,"group":"cams"},

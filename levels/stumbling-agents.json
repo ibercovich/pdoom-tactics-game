@@ -124,7 +124,7 @@
   "entities": [
     {"id":"player","type":"player","x":2.5,"y":30.5,"facing":300},
     {"id":"e1","type":"enemy","kind":"scout","x":11.5,"y":20.5,"facing":0,"sweep":22},
-    {"id":"e2","type":"enemy","kind":"scout","x":16.5,"y":18.5,"facing":0,"route":[{"x":16.5,"y":18.5,"wait":3},{"x":33.5,"y":18.5,"wait":3}],"loop":"pingpong"},
+    {"id":"e2","type":"enemy","kind":"scout","x":16.5,"y":18.5,"facing":0,"route":[{"x":16.5,"y":18.5,"wait":3},{"x":33.5,"y":18.5,"wait":0},{"x":33.5,"y":20.5,"wait":3,"look":180}],"loop":"pingpong"},
     {"id":"bin1","type":"container","x":13.5,"y":15.5},
     {"id":"bin2","type":"container","x":31.5,"y":12.5},
     {"id":"cam1","type":"enemy","kind":"camera","x":37.5,"y":13.9,"facing":90,"sweep":38,"group":"gate"},

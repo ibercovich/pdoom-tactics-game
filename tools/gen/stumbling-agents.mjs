@@ -82,7 +82,7 @@ export default function build() {
   L.player(2.5, 30.5, 300);
   L.enemy('e1', 'scout', 11.5, 20.5, 0, { sweep: 22 });
   L.enemy('e2', 'scout', 16.5, 18.5, 0, {
-    route: [{ x: 16.5, y: 18.5, wait: 3 }, { x: 33.5, y: 18.5, wait: 3 }],
+    route: [{ x: 16.5, y: 18.5, wait: 3 }, { x: 33.5, y: 18.5, wait: 0 }, { x: 33.5, y: 20.5, wait: 3, look: 180 }],
     loop: 'pingpong',
   });
   L.ent({ id: 'bin1', type: 'container', x: 13.5, y: 15.5 });

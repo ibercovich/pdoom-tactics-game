@@ -15,9 +15,9 @@ import { Camera, isoX, isoY } from '../src/render/iso.js';
 
 const load = id => JSON.parse(readFileSync(new URL('../levels/' + id + '.json', import.meta.url)));
 
-test('Night Tide keeps its pre-restyle save stamp and paints only intact foundations', () => {
+test('Night Tide keeps its reviewed inspection patrol and paints only intact foundations', () => {
   const doc = load('china-steals-agent-2');
-  assert.equal(levelStamp(doc), '3:d6s0f5');
+  assert.equal(levelStamp(doc), '3:1hrfu3v');
   const assets = JSON.parse(readFileSync(new URL('../assets/manifest.json', import.meta.url)));
   const before = portLayout(parseLevel(doc), assets);
   assert.equal(before.buildings.length, 8);
