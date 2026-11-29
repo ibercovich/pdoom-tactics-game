@@ -80,6 +80,7 @@ export class FieldHorizon {
     }
     this.nearBank(g, loX, hiX, loY, hiY, false);
     g.restore();
+    this.campus?.paintGround(g, v);
   }
 
   /** Where the far bank's water ends, at a given y. */
@@ -173,8 +174,9 @@ export class FieldHorizon {
           materials === 1 && !nearBank ? 'sea' + ((i % 3 + 3) % 3) + ((j % 3 + 3) % 3) : i + ',' + j;
         const view = { x0: x, y0: y, x1: x + size, y1: y + size };
         const railway = this.rail?.intersects(view);
-        const cache = railway ? (this.railTiles ??= new Map()) : this.farTiles;
-        const tileKey = railway ? i + ',' + j : key;
+        const unique = railway || this.campus?.intersects(view);
+        const cache = unique ? (this.detailTiles ??= new Map()) : this.farTiles;
+        const tileKey = unique ? i + ',' + j : key;
         let tile = cache.get(tileKey);
         if (!tile) {
           tile = makeCanvas(size, size);
@@ -183,7 +185,7 @@ export class FieldHorizon {
           this.paint(ctx, view);
           this.finish?.(ctx, view, 1);
           if (railway) this.rail.paint(ctx, view);
-          if (cache.size >= (railway || this.finish ? 48 : 8)) cache.delete(cache.keys().next().value);
+          if (cache.size >= (unique || this.finish ? 48 : 8)) cache.delete(cache.keys().next().value);
           cache.set(tileKey, tile);
         }
         g.drawImage(tile, x, y, size + 0.75, size + 0.75);

@@ -556,6 +556,11 @@
    "src": "assets/tex/rural_canal_blocks.jpg",
    "span": 3,
    "color": "#7e7b80"
+  },
+  "gulf_hardstand": {
+   "src": "assets/tex/gulf_hardstand.jpg",
+   "span": 14,
+   "color": "#483d35"
   }
  },
  "props": {

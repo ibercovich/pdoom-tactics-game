@@ -11,7 +11,8 @@ import { canalBed, canalTile, Waterworks } from './waterworks.js';
 import { harvestField, ruralMarkings, moonReflection } from './rural.js';
 import { blockAppearance } from './blocks.js';
 import { solarField, desertMarkings, monumentInlay, equipmentPad } from './desert.js';
-import { portLayout, paintPortWorks, paintQuay } from './port.js';
+import { isNightPort, portLayout, paintPortWorks, paintQuay } from './port.js';
+import { PortCampus } from './port-campus.js';
 import { GROUND, BLOCKS } from '../defs/tiles.js';
 import { HW, HH, fromIso, makeCanvas } from './iso.js';
 import { hash2, vnoise, clamp, lerp } from '../sim/util.js';
@@ -78,6 +79,10 @@ export class Ground {
     const theme = this.level.json.theme;
     if (theme === 'desert') {
       this.horizon = new FieldHorizon(this.level, solarField(this.assets, this.pattern('gulf_sand')), this.pattern('water'));
+      if (isNightPort(this.level.json)) {
+        this.horizon.campus = new PortCampus(this.horizon, this.pattern('gulf_hardstand'),
+          this.pattern('asphalt'), this.pattern('rural_riprap'));
+      }
     } else if (theme === 'rural') {
       const field = harvestField(name => this.pattern(name));
       this.horizon = new FieldHorizon(this.level, field, this.pattern('water'), { x: RURAL_FAR_BANK, grass: this.pattern('rural_pasture') });
@@ -504,6 +509,7 @@ export class Ground {
         ctx.drawImage(this.chunks[k], this.x0 + c * CS, this.y0 + r * CS, CS + 0.75, CS + 0.75);
       }
     }
+    this.horizon?.campus?.drawBuildings(ctx, view);
     this.waterworks?.drawExterior(ctx, view);
     if (this.gorge) {
       if (this.lastView && budget > 0 && budget === initialBudget) this.warmAhead(view, this.lastView);

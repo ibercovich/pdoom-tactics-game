@@ -352,10 +352,11 @@ export class Hud {
             </div>
             <div class="facts"><span>${index.levels.length} missions</span><span>${Object.keys(CHARACTERS).length} characters</span><span>nothing to install</span><span>saves stay on this device</span></div>
           </section>
+          <!-- ?v= makes browsers fetch a new trailer or poster: files under /trailer/ are cached for a day. Raise it when either changes. -->
           <button class="trailer-tile" data-open="trailer" aria-label="Watch the trailer">
-            <img src="trailer/poster.jpg" alt="">
+            <img src="trailer/poster.jpg?v=2" alt="">
             <span class="play"></span>
-            <span class="cap">TRAILER · 1:26</span>
+            <span class="cap">TRAILER · 2:10</span>
           </button>
         </main>
         <section class="missions-band">
@@ -368,7 +369,7 @@ export class Hud {
       </div>
       <div class="overlay" data-overlay="trailer" hidden>
         <div class="player">
-          <video controls playsinline preload="none" poster="trailer/poster.jpg" src="trailer/pdoom-tactics-trailer.mp4"></video>
+          <video controls playsinline preload="none" poster="trailer/poster.jpg?v=2" src="trailer/pdoom-tactics-trailer.mp4?v=2"></video>
           <div class="row"><span class="note">Cut from the game itself. It was made before Daniel and Jensen arrived, so it shows Eliezer throughout.</span><button class="btn alt" data-close>Close</button></div>
         </div>
       </div>

@@ -49,7 +49,7 @@ TEXTURES = {
     'rural_potfloor': (256, 4, ''), 'rural_ballast': (256, 3, 'xy'), 'rural_wall': (256, 2, ''),
     'rural_riprap': (256, 3, 'xy'), 'rural_gorge_a': (512, 6, 'xy'),
     'rural_canal_blocks': (512, 3, ''),
-    'gulf_sand': (512, 6, 'xy'), 'gulf_asphalt': (512, 5, 'xy'),
+    'gulf_sand': (512, 6, 'xy'), 'gulf_asphalt': (512, 5, 'xy'), 'gulf_hardstand': (512, 14, 'xy'),
     'gulf_apron': (256, 3, ''), 'gulf_plaza': (256, 3, ''),
     'gulf_water': (512, 6, 'xy'), 'gulf_sabkha': (512, 5, 'xy'), 'gulf_floor': (256, 2, ''),
     'gulf_lobby': (256, 2, ''), 'gulf_curtain': (256, 2, ''), 'gulf_screen': (256, 2, ''), 'gulf_bronze': (256, 2, ''),
@@ -283,6 +283,7 @@ def do_texture(name, size, span, blend):
             'rural_gorge_a': (0.93, 1.00, 1.13),
             'rural_canal_blocks': (0.80, 0.84, 0.94),
             'gulf_apron': (0.60, 0.65, 0.74), 'gulf_plaza': (0.79, 0.83, 0.90),
+            'gulf_hardstand': (0.50, 0.51, 0.54),
             'gulf_sand': (1.22, 1.14, 1.04), 'gulf_sabkha': (1.10, 1.01, 0.87)}
     if name in moon:
         a *= moon[name]
@@ -566,9 +567,37 @@ def do_hud(name, kind, width):
     return {'src': rel, 'w': width, 'h': h}
 
 
+# Straighten the axes of the painted ground footprints to the map's 2:1
+# projection. The shear is vertical so the steel columns stay upright.
+CAMPUS = {
+    'compute-hall': (0.066, 1.272), 'solar-hall': (-0.008, 1.316),
+    'steel-frame': (0.013, 1.255), 'cooling-plant': (0.008, 1.31),
+    'foundations': (0.0, 1.20),
+}
+
+
+def do_campus(name, shear, stretch):
+    src = os.path.join(RAW, 'campus_' + name + '.png')
+    if not os.path.exists(src):
+        return
+    im = Image.open(src).convert('RGBA')
+    w, h = im.size
+    top = max(0, -shear * w)
+    im = im.transform((w, int(h * stretch + abs(shear * w) + 3)), Image.Transform.AFFINE,
+                      (1, 0, 0, -shear / stretch, 1 / stretch, -top / stretch), Image.Resampling.BICUBIC)
+    im = im.crop(im.getchannel('A').point(lambda a: 255 if a > 11 else 0).getbbox())
+    im.thumbnail((1600, 1200), Image.Resampling.LANCZOS)
+    dest = os.path.join(ROOT, 'assets', 'scenery', 'port')
+    os.makedirs(dest, exist_ok=True)
+    im.save(os.path.join(dest, name + '.webp'), quality=92, method=6)
+
+
 def main():
     only = sys.argv[1:]
     want = lambda n: not only or any(o in n for o in only)
+    for name, (shear, stretch) in CAMPUS.items():
+        if want('campus_' + name):
+            do_campus(name, shear, stretch)
     for d in ('tex', 'props', 'ui', 'chars'):
         os.makedirs(os.path.join(ROOT, 'assets', d), exist_ok=True)
     path = os.path.join(ROOT, 'assets', 'manifest.json')
