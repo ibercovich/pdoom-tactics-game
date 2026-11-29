@@ -1,0 +1,14 @@
+{
+  "name": "p-doom-tactics",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A browser real-time tactics stealth game: human rebels against a superintelligent AI.",
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "level": "node tools/level.mjs",
+    "sim": "node tools/sim.mjs",
+    "shot": "node tools/shot.mjs"
+  }
+}

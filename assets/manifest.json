@@ -1,0 +1,366 @@
+{
+ "tex": {
+  "asphalt": {
+   "src": "assets/tex/asphalt.jpg",
+   "span": 5,
+   "color": "#2a2528"
+  },
+  "dirt": {
+   "src": "assets/tex/dirt.jpg",
+   "span": 5,
+   "color": "#30261c"
+  },
+  "gravel": {
+   "src": "assets/tex/gravel.jpg",
+   "span": 4,
+   "color": "#212c2a"
+  },
+  "rock": {
+   "src": "assets/tex/rock.jpg",
+   "span": 5,
+   "color": "#242c2b"
+  },
+  "forest": {
+   "src": "assets/tex/forest.jpg",
+   "span": 4,
+   "color": "#242317"
+  },
+  "grass": {
+   "src": "assets/tex/grass.jpg",
+   "span": 4,
+   "color": "#142619"
+  },
+  "water": {
+   "src": "assets/tex/water.jpg",
+   "span": 5,
+   "color": "#021716"
+  },
+  "concrete": {
+   "src": "assets/tex/concrete.jpg",
+   "span": 2,
+   "color": "#2c3d3d"
+  },
+  "pavement": {
+   "src": "assets/tex/pavement.jpg",
+   "span": 2,
+   "color": "#273230"
+  },
+  "metal": {
+   "src": "assets/tex/metal.jpg",
+   "span": 2,
+   "color": "#1a2220"
+  },
+  "lab": {
+   "src": "assets/tex/lab.jpg",
+   "span": 2,
+   "color": "#0d242e"
+  },
+  "roof_concrete": {
+   "src": "assets/tex/roof_concrete.jpg",
+   "span": 3,
+   "color": "#232e2b"
+  },
+  "roof_gravel": {
+   "src": "assets/tex/roof_gravel.jpg",
+   "span": 3,
+   "color": "#171e1c"
+  },
+  "roof_metal": {
+   "src": "assets/tex/roof_metal.jpg",
+   "span": 2,
+   "color": "#223b41"
+  },
+  "crate_top": {
+   "src": "assets/tex/crate_top.jpg",
+   "span": 1,
+   "color": "#32362a"
+  },
+  "container_top": {
+   "src": "assets/tex/container_top.jpg",
+   "span": 2,
+   "color": "#103333"
+  },
+  "server_top": {
+   "src": "assets/tex/server_top.jpg",
+   "span": 1,
+   "color": "#121e20"
+  },
+  "wall_concrete": {
+   "src": "assets/tex/wall_concrete.jpg",
+   "span": 2,
+   "color": "#263537"
+  },
+  "wall_brick": {
+   "src": "assets/tex/wall_brick.jpg",
+   "span": 2,
+   "color": "#24211d"
+  },
+  "wall_metal": {
+   "src": "assets/tex/wall_metal.jpg",
+   "span": 2,
+   "color": "#2a3335"
+  },
+  "wall_lab": {
+   "src": "assets/tex/wall_lab.jpg",
+   "span": 2,
+   "color": "#54676b"
+  },
+  "facade": {
+   "src": "assets/tex/facade.jpg",
+   "span": 2,
+   "color": "#252f30"
+  },
+  "facade_tower": {
+   "src": "assets/tex/facade_tower.jpg",
+   "span": 2,
+   "color": "#1f303a"
+  },
+  "wall_hall": {
+   "src": "assets/tex/wall_hall.jpg",
+   "span": 2,
+   "color": "#213135"
+  },
+  "container": {
+   "src": "assets/tex/container.jpg",
+   "span": 2,
+   "color": "#1a3839"
+  },
+  "crate": {
+   "src": "assets/tex/crate.jpg",
+   "span": 1,
+   "color": "#242e27"
+  },
+  "server": {
+   "src": "assets/tex/server.jpg",
+   "span": 1,
+   "color": "#142025"
+  },
+  "cliff": {
+   "src": "assets/tex/cliff.jpg",
+   "span": 2,
+   "color": "#1f2c2e"
+  },
+  "wall_glass": {
+   "src": "assets/tex/wall_glass.jpg",
+   "span": 2,
+   "color": "#1b3038"
+  }
+ },
+ "props": {
+  "tree_pine_1": {
+   "src": "assets/props/tree_pine_1.png",
+   "w": 67.0,
+   "h": 176.0,
+   "foot": -0.02
+  },
+  "tree_pine_2": {
+   "src": "assets/props/tree_pine_2.png",
+   "w": 180.5,
+   "h": 150.0,
+   "foot": -0.03
+  },
+  "tree_oak_1": {
+   "src": "assets/props/tree_oak_1.png",
+   "w": 180.0,
+   "h": 150.0,
+   "foot": -0.03
+  },
+  "tree_oak_2": {
+   "src": "assets/props/tree_oak_2.png",
+   "w": 179.5,
+   "h": 144.0,
+   "foot": -0.03
+  },
+  "bush_1": {
+   "src": "assets/props/bush_1.png",
+   "w": 84.0,
+   "h": 59.5,
+   "foot": -0.2
+  },
+  "bush_2": {
+   "src": "assets/props/bush_2.png",
+   "w": 92.0,
+   "h": 47.5,
+   "foot": -0.2
+  },
+  "boulder_1": {
+   "src": "assets/props/boulder_1.png",
+   "w": 76.0,
+   "h": 59.5,
+   "foot": -0.22
+  },
+  "boulder_2": {
+   "src": "assets/props/boulder_2.png",
+   "w": 74.0,
+   "h": 60.0,
+   "foot": -0.22
+  },
+  "rock_small_1": {
+   "src": "assets/props/rock_small_1.png",
+   "w": 56.0,
+   "h": 44.5,
+   "foot": -0.25
+  },
+  "car_1": {
+   "src": "assets/props/car_1.png",
+   "w": 112.0,
+   "h": 59.5,
+   "foot": -0.3
+  },
+  "car_2": {
+   "src": "assets/props/car_2.png",
+   "w": 112.0,
+   "h": 83.5,
+   "foot": -0.3
+  },
+  "barrel": {
+   "src": "assets/props/barrel.png",
+   "w": 30.0,
+   "h": 53.5,
+   "foot": -0.12
+  },
+  "transformer": {
+   "src": "assets/props/transformer.png",
+   "w": 70.0,
+   "h": 78.5,
+   "foot": -0.2
+  },
+  "cooler": {
+   "src": "assets/props/cooler.png",
+   "w": 68.0,
+   "h": 56.5,
+   "foot": -0.25
+  },
+  "antenna": {
+   "src": "assets/props/antenna.png",
+   "w": 56.0,
+   "h": 104.0,
+   "foot": -0.04
+  },
+  "dumpster": {
+   "src": "assets/props/dumpster.png",
+   "w": 82.0,
+   "h": 70.5,
+   "foot": -0.22
+  },
+  "terminal": {
+   "src": "assets/props/terminal.png",
+   "w": 41.0,
+   "h": 62.0,
+   "foot": -0.08
+  },
+  "breaker": {
+   "src": "assets/props/breaker.png",
+   "w": 38.5,
+   "h": 60.0,
+   "foot": -0.1
+  },
+  "scout_body": {
+   "src": "assets/props/scout_body.png",
+   "w": 78.0,
+   "h": 44.0,
+   "foot": -0.5
+  },
+  "enforcer_body": {
+   "src": "assets/props/enforcer_body.png",
+   "w": 88.0,
+   "h": 56.0,
+   "foot": -0.5
+  },
+  "overseer_body": {
+   "src": "assets/props/overseer_body.png",
+   "w": 92.0,
+   "h": 40.5,
+   "foot": -0.5
+  }
+ },
+ "ui": {
+  "portrait": {
+   "src": "assets/ui/portrait.jpg"
+  },
+  "title_bg": {
+   "src": "assets/ui/title_bg.jpg"
+  },
+  "brief_stumbling": {
+   "src": "assets/ui/brief_stumbling.jpg"
+  },
+  "brief_cluster": {
+   "src": "assets/ui/brief_cluster.jpg"
+  },
+  "brief_covert": {
+   "src": "assets/ui/brief_covert.jpg"
+  }
+ },
+ "chars": {
+  "eliezer_walk_front": {
+   "src": "assets/chars/eliezer_walk_front.png",
+   "n": 6,
+   "cw": 33.0,
+   "ch": 64.0,
+   "idle": 1
+  },
+  "eliezer_walk_back": {
+   "src": "assets/chars/eliezer_walk_back.png",
+   "n": 6,
+   "cw": 36.0,
+   "ch": 64.0,
+   "idle": 1
+  },
+  "eliezer_sneak_front": {
+   "src": "assets/chars/eliezer_sneak_front.png",
+   "n": 6,
+   "cw": 37.0,
+   "ch": 48.0,
+   "idle": 5
+  },
+  "eliezer_sneak_back": {
+   "src": "assets/chars/eliezer_sneak_back.png",
+   "n": 6,
+   "cw": 40.0,
+   "ch": 48.0,
+   "idle": 1
+  },
+  "scout_walk_front": {
+   "src": "assets/chars/scout_walk_front.png",
+   "n": 6,
+   "cw": 38.0,
+   "ch": 66.0,
+   "idle": 1
+  },
+  "scout_walk_back": {
+   "src": "assets/chars/scout_walk_back.png",
+   "n": 6,
+   "cw": 35.0,
+   "ch": 66.0,
+   "idle": 2
+  },
+  "enforcer_walk_front": {
+   "src": "assets/chars/enforcer_walk_front.png",
+   "n": 6,
+   "cw": 56.0,
+   "ch": 78.0,
+   "idle": 5
+  },
+  "enforcer_walk_back": {
+   "src": "assets/chars/enforcer_walk_back.png",
+   "n": 6,
+   "cw": 54.0,
+   "ch": 78.0,
+   "idle": 2
+  },
+  "overseer_front": {
+   "src": "assets/chars/overseer_front.png",
+   "n": 1,
+   "cw": 90.0,
+   "ch": 90.0,
+   "idle": 0
+  },
+  "overseer_back": {
+   "src": "assets/chars/overseer_back.png",
+   "n": 1,
+   "cw": 144.0,
+   "ch": 90.0,
+   "idle": 0
+  }
+ }
+}

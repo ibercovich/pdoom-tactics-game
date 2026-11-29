@@ -1,0 +1,894 @@
+// Draws a frame. Order: cached ground; things painted on the ground (view
+// cones, rings, markers); everything standing, back to front; faint copies of
+// the figures so they show through walls; glows; marks above heads; rain.
+
+import { Camera, HW, HH, ZH, isoX, isoY, makeCanvas } from './iso.js';
+import { Ground, hexA } from './ground.js';
+import { BlockArt, buildStatics } from './blocks.js';
+import { drawEliezer, drawRobot, drawBody, drawCamera, drawSheet, shadow, screenDir, stateTone, STATE_COLOR } from './units.js';
+import { coneShape } from '../sim/vision.js';
+import { ENEMY, SKILLS } from '../defs/units.js';
+import { isActive } from '../sim/ai.js';
+import { dist, hash2 } from '../sim/util.js';
+
+const R2 = Math.SQRT2;
+const CONE_RGB = { calm: '60,255,160', wary: '255,205,60', alert: '255,70,70', loop: '183,123,255' };
+const FIG = 1.3; // figures are drawn a little larger than life so they read
+const FONT = '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace';
+
+export class Renderer {
+  constructor(canvas, assets) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.assets = assets;
+    this.art = new BlockArt(assets);
+    this.cam = new Camera();
+    this.dpr = 1;
+    this.world = null;
+    this.statics = [];
+    this.lights = [];
+    this.coneCache = new Map();
+    this.anim = new Map();
+    this.texts = [];
+    this.beams = [];
+    this.sparks = [];
+    this.rain = Array.from({ length: 170 }, (_, n) => ({ x: hash2(n, 1, 77), y: hash2(n, 2, 77), v: 0.9 + hash2(n, 3, 77) * 0.7, l: 10 + hash2(n, 4, 77) * 16 }));
+    this.stripes = {};
+    this.glows = {};
+    this.vignette = null;
+    this.buildBudget = 2;
+    this.frameMs = 0;
+    this.options = { rain: true, fade: true };
+    this.snap = 0;
+  }
+
+  /** The scene jumped (a level opened, a save loaded): show the next frames settled, not easing in. */
+  settle() {
+    this.snap = 3;
+    this.coneCache.clear();
+  }
+
+  setWorld(world, keepCamera = false) {
+    this.world = world;
+    const { statics, lights, contact } = buildStatics(world.level, this.art);
+    this.statics = statics;
+    this.lights = lights;
+    const groundLights = lights.slice();
+    for (const d of world.state.devices) if (d.type === 'terminal' && d.look !== 'rack') groundLights.push({ x: d.x, y: d.y, color: '#28e0ff', r: 2.2, a: 0.3 });
+    this.ground = new Ground(world.level, this.assets, groundLights, contact, this.dpr > 1 ? 1.5 : 1);
+    this.maxH = statics.reduce((m, s) => Math.max(m, s.h), 64);
+    this.cam.setBounds(world.W, world.H);
+    this.settle();
+    if (!keepCamera) {
+      this.anim.clear();
+      this.texts.length = this.beams.length = this.sparks.length = 0;
+      this.cam.lookAt(world.state.player.x, world.state.player.y);
+    }
+  }
+
+  /**
+   * The level changed a little (the editor). Rebuilds the sprite list and only
+   * repaints the ground near the change: tiles i0..i1, j0..j1.
+   */
+  updateWorld(world, i0, j0, i1, j1, groundChanged) {
+    if (!this.ground || world.W !== this.world.W || world.H !== this.world.H) return this.setWorld(world, true);
+    this.world = world;
+    const { statics, lights, contact } = buildStatics(world.level, this.art);
+    this.statics = statics;
+    this.lights = lights;
+    const groundLights = lights.slice();
+    for (const d of world.state.devices) if (d.type === 'terminal' && d.look !== 'rack') groundLights.push({ x: d.x, y: d.y, color: '#28e0ff', r: 2.2, a: 0.3 });
+    this.maxH = statics.reduce((m, s) => Math.max(m, s.h), 64);
+    this.ground.update(world.level, groundLights, contact, i0, j0, i1, j1, groundChanged);
+    this.coneCache.clear();
+  }
+
+  resize() {
+    const c = this.canvas;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = c.clientWidth || window.innerWidth;
+    const h = c.clientHeight || window.innerHeight;
+    c.width = Math.round(w * this.dpr);
+    c.height = Math.round(h * this.dpr);
+    this.cam.vw = w;
+    this.cam.vh = h;
+    this.vignette = null;
+  }
+
+  // ------------------------------------------------------------ effects
+
+  /** Feed a simulation event to the effects. */
+  onEvent(ev) {
+    const s = this.world.state;
+    if (ev.type === 'bark') {
+      const col = ev.kind === 'alert' ? '#ff5555' : ev.kind === 'curious' ? '#ffd23d' : ev.kind === 'loop' ? '#c79bff' : '#cfe6ff';
+      if (ev.text.length > 2) this.say(ev.id, ev.text, col, 2.2);
+    } else if (ev.type === 'shot') {
+      this.beams.push({ ...ev, t: 0, col: ev.emp ? '#28e0ff' : '#ff4545' });
+      this.burst(ev.x1, ev.y1, ev.emp ? 0.8 : 0.6, ev.emp ? '#8ff3ff' : '#ffb0a0', 10);
+    } else if (ev.type === 'sfx' && ev.name === 'powerdown') this.burst(ev.x, ev.y, 0.7, '#9fe8ff', 14);
+    else if (ev.type === 'sfx' && ev.name === 'hack') this.burst(ev.x, ev.y, 0.8, '#28e0ff', 12);
+    else if (ev.type === 'sfx' && ev.name === 'loop') this.burst(ev.x, ev.y, 0.9, '#c79bff', 12);
+    else if (ev.type === 'objective') this.texts.push({ x: s.player.x, y: s.player.y, text: 'objective complete', t: 0, dur: 2, col: '#3dffb4' });
+  }
+
+  /** Words over a figure's head; a new line from the same figure replaces its last. */
+  say(id, text, col, dur = 2.4) {
+    this.texts = this.texts.filter((q) => q.id !== id || q.big);
+    this.texts.push({ id, text, t: 0, dur, col });
+  }
+
+  burst(x, y, z, col, n) {
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * 6.283;
+      const v = 0.6 + Math.random() * 1.8;
+      this.sparks.push({ x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 1 + Math.random() * 2.5, t: 0, dur: 0.35 + Math.random() * 0.4, col });
+    }
+  }
+
+  // ------------------------------------------------------------ helpers
+
+  stripe(tone) {
+    let p = this.stripes[tone];
+    if (!p) {
+      const c = makeCanvas(10, 10);
+      const g = c.getContext('2d');
+      g.strokeStyle = `rgba(${CONE_RGB[tone]},0.34)`;
+      g.lineWidth = 2.4;
+      g.beginPath();
+      for (let k = -10; k <= 20; k += 10) {
+        g.moveTo(k, 10);
+        g.lineTo(k + 10, 0);
+      }
+      g.stroke();
+      p = this.stripes[tone] = this.ctx.createPattern(c, 'repeat');
+    }
+    return p;
+  }
+
+  glow(color) {
+    let c = this.glows[color];
+    if (!c) {
+      c = makeCanvas(96, 96);
+      const g = c.getContext('2d');
+      const gr = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+      gr.addColorStop(0, hexA(color, 0.75));
+      gr.addColorStop(0.25, hexA(color, 0.3));
+      gr.addColorStop(1, hexA(color, 0));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 96, 96);
+      this.glows[color] = c;
+    }
+    return c;
+  }
+
+  circle(g, x, y, r) {
+    g.beginPath();
+    g.ellipse(isoX(x, y), isoY(x, y), r * HW * R2, r * HH * R2, 0, 0, 6.2832);
+  }
+
+  /** What is under a canvas position: { type: 'enemy'|'body'|'item'|'device', obj } or null. */
+  pick(px, py) {
+    const w = this.world;
+    if (!w) return null;
+    const s = w.state;
+    const cam = this.cam;
+    const ix = (px - cam.vw / 2) / cam.zoom + cam.x;
+    const iy = (py - cam.vh / 2) / cam.zoom + cam.y;
+    let best = null;
+    let bestD = Infinity;
+    const consider = (type, obj, cx, cy, hw, top, bottom, bias) => {
+      if (ix < cx - hw || ix > cx + hw || iy < cy - top || iy > cy + bottom) return;
+      const d = Math.hypot(ix - cx, (iy - (cy - (top - bottom) / 2)) * 0.6) + bias;
+      if (d < bestD) {
+        bestD = d;
+        best = { type, obj };
+      }
+    };
+    for (const e of s.enemies) {
+      if (e.state === 'off' && !ENEMY[e.kind].fixed) continue;
+      const K = ENEMY[e.kind];
+      if (K.fixed) consider('enemy', e, isoX(e.x, e.y), isoY(e.x, e.y, 1.75), 12, 12, 12, 0);
+      else consider('enemy', e, isoX(e.x, e.y), isoY(e.x, e.y), e.kind === 'enforcer' ? 20 : 15, (this.unitAnim(e.id).h || 60) + 6, 6, 0);
+    }
+    for (const b of s.bodies) if (!b.carried && !b.stashed) consider('body', b, isoX(b.x, b.y), isoY(b.x, b.y), 20, 10, 10, 4);
+    for (const it of s.items) if (it.type === 'pad') consider('item', it, isoX(it.x, it.y), isoY(it.x, it.y), 12, 10, 8, 2);
+    for (const d of s.devices) consider('device', d, isoX(d.x, d.y), isoY(d.x, d.y), 28, d.type === 'door' ? 62 : 56, 14, 12);
+    return best;
+  }
+
+  // -------------------------------------------------------------- frame
+
+  draw(ui = {}, dt = 0.016) {
+    const t0 = performance.now();
+    const g = this.ctx;
+    const cam = this.cam;
+    const w = this.world;
+    const cw = this.canvas.width;
+    const ch = this.canvas.height;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.fillStyle = '#04060a';
+    g.fillRect(0, 0, cw, ch);
+    if (!w) return;
+    const s = w.state;
+    const p = s.player;
+    const z = cam.zoom * this.dpr;
+    g.setTransform(z, 0, 0, z, cw / 2 - cam.x * z, ch / 2 - cam.y * z);
+    const view = cam.view(48);
+    const time = ui.time ?? s.t;
+
+    this.pending = this.ground.draw(g, view, this.buildBudget);
+    this.drawZones(g, ui, time);
+    if (!ui.editor || ui.cones) this.drawCones(g, ui, view);
+    this.drawGroundMarks(g, ui, time);
+    if (ui.underlay) ui.underlay(g, this);
+    this.drawStanding(g, view, ui, time, dt);
+    this.drawGlows(g, view, time);
+    this.drawAbove(g, ui, time, dt);
+    if (ui.overlay) ui.overlay(g, this);
+
+    // Screen space.
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const theme = w.level.json.theme;
+    if (this.options.rain && theme !== 'lab' && !ui.editor) this.drawRain(g, dt);
+    this.drawVignette(g, s, time, ui);
+    this.frameMs = this.frameMs * 0.9 + (performance.now() - t0) * 0.1;
+  }
+
+  drawZones(g, ui, time) {
+    const w = this.world;
+    for (const zn of w.level.zones) {
+      const exit = zn.kind === 'exit';
+      if (!exit && !ui.editor) continue;
+      const pts = [[zn.x, zn.y], [zn.x + zn.w, zn.y], [zn.x + zn.w, zn.y + zn.h], [zn.x, zn.y + zn.h]];
+      g.beginPath();
+      pts.forEach(([x, y], n) => (n ? g.lineTo(isoX(x, y), isoY(x, y)) : g.moveTo(isoX(x, y), isoY(x, y))));
+      g.closePath();
+      const pulse = 0.5 + 0.5 * Math.sin(time * 3);
+      if (exit) {
+        g.fillStyle = `rgba(61,255,180,${0.05 + pulse * 0.05})`;
+        g.fill();
+        g.strokeStyle = `rgba(61,255,180,${0.45 + pulse * 0.3})`;
+        g.lineWidth = 1.5;
+        g.setLineDash([8, 6]);
+        g.lineDashOffset = -time * 14;
+        g.stroke();
+        g.setLineDash([]);
+      } else {
+        g.fillStyle = 'rgba(255,210,60,0.05)';
+        g.fill();
+        g.strokeStyle = 'rgba(255,210,60,0.4)';
+        g.lineWidth = 1;
+        g.setLineDash([4, 4]);
+        g.stroke();
+        g.setLineDash([]);
+      }
+    }
+  }
+
+  drawCones(g, ui, view) {
+    const w = this.world;
+    const s = w.state;
+    const p = s.player;
+    for (const e of s.enemies) {
+      if (!isActive(e) || e.state === 'looped' || e.disabled) continue;
+      const K = ENEMY[e.kind];
+      const ex = isoX(e.x, e.y);
+      const ey = isoY(e.x, e.y);
+      const reach = K.range * HW * R2;
+      if (ex < view.x0 - reach || ex > view.x1 + reach || ey < view.y0 - reach || ey > view.y1 + reach) continue;
+      const tone = stateTone(e);
+      const focus = ui.pinned === e.id || (ui.hover && ui.hover.obj === e);
+      const strong = focus || e.detect > 0 || tone !== 'calm';
+      if (ui.showAll === false && !strong) continue;
+      const A = strong ? 1 : 0.5;
+      const sh = coneShape(w, e, this.coneCache.get(e.id), 44);
+      this.coneCache.set(e.id, sh);
+      const rgb = CONE_RGB[tone];
+      const pt = (i, d) => {
+        const a = sh.a0 + sh.da * i;
+        const x = e.x + Math.cos(a) * d;
+        const y = e.y + Math.sin(a) * d;
+        g.lineTo(isoX(x, y), isoY(x, y));
+      };
+      // Solid part: everything in it is seen.
+      g.beginPath();
+      g.moveTo(ex, ey);
+      for (let i = 0; i <= sh.n; i++) pt(i, sh.near[i]);
+      g.closePath();
+      g.fillStyle = `rgba(${rgb},${0.2 * A})`;
+      g.fill();
+      // Striped part: only a standing figure is seen.
+      g.beginPath();
+      for (let i = 0; i <= sh.n; i++) pt(i, sh.far[i]);
+      for (let i = sh.n; i >= 0; i--) pt(i, sh.near[i]);
+      g.closePath();
+      g.globalAlpha = A;
+      g.fillStyle = this.stripe(tone);
+      g.fill();
+      g.globalAlpha = 1;
+      g.beginPath();
+      g.moveTo(ex, ey);
+      for (let i = 0; i <= sh.n; i++) pt(i, sh.far[i]);
+      g.closePath();
+      g.strokeStyle = `rgba(${rgb},${0.5 * A})`;
+      g.lineWidth = focus ? 1.6 : 0.9;
+      g.stroke();
+      // Being noticed: a fill that runs out from the machine toward the player.
+      if (e.detect > 0.01 && e.state !== 'alert') {
+        const R = e.detect * dist(e.x, e.y, p.x, p.y) + 0.3;
+        g.beginPath();
+        g.moveTo(ex, ey);
+        for (let i = 0; i <= sh.n; i++) pt(i, Math.min(sh.far[i], R));
+        g.closePath();
+        g.fillStyle = 'rgba(255,214,70,0.5)';
+        g.fill();
+      }
+    }
+  }
+
+  drawGroundMarks(g, ui, time) {
+    const s = this.world.state;
+    const p = s.player;
+    // Noise.
+    for (const n of s.noises) {
+      const k = Math.min(1, n.t / 0.4);
+      const rgb = n.kind === 'emp' ? '40,224,255' : n.kind === 'clip' ? '255,210,60' : n.kind === 'clank' ? '255,150,60' : '220,235,255';
+      this.circle(g, n.x, n.y, n.r * k);
+      g.strokeStyle = `rgba(${rgb},${(1 - n.t / 0.9) * (n.kind === 'steps' ? 0.35 : 0.7)})`;
+      g.lineWidth = n.kind === 'steps' ? 1 : 2;
+      g.stroke();
+    }
+    // Things lying on the ground.
+    for (const it of s.items) {
+      const x = isoX(it.x, it.y);
+      const y = isoY(it.x, it.y);
+      if (it.type === 'clip') {
+        g.strokeStyle = '#d9e4ee';
+        g.lineWidth = 1.1;
+        g.beginPath();
+        g.ellipse(x, y - 1, 3.4, 1.5, -0.4, 0, 6.3);
+        g.stroke();
+        g.beginPath();
+        g.ellipse(x + 0.6, y - 1, 2, 0.8, -0.4, 0, 6.3);
+        g.stroke();
+        if (Math.sin(time * 6 + it.x) > 0.6) {
+          g.fillStyle = '#fff';
+          g.fillRect(x + 2, y - 4, 1.2, 1.2);
+        }
+      } else if (it.type === 'pad') {
+        const pulse = 0.5 + 0.5 * Math.sin(time * 4);
+        this.circle(g, it.x, it.y, SKILLS.pad.trigger);
+        g.strokeStyle = `rgba(183,123,255,${0.35 + pulse * 0.35})`;
+        g.lineWidth = 1.2;
+        g.setLineDash([4, 3]);
+        g.stroke();
+        g.setLineDash([]);
+        g.fillStyle = '#12161d';
+        g.beginPath();
+        g.moveTo(x - 7, y);
+        g.lineTo(x, y - 4);
+        g.lineTo(x + 7, y);
+        g.lineTo(x, y + 4);
+        g.closePath();
+        g.fill();
+        g.fillStyle = `rgba(200,160,255,${0.6 + pulse * 0.4})`;
+        g.beginPath();
+        g.moveTo(x - 5, y);
+        g.lineTo(x, y - 2.9);
+        g.lineTo(x + 5, y);
+        g.lineTo(x, y + 2.9);
+        g.closePath();
+        g.fill();
+      } else {
+        const bob = Math.sin(time * 3 + it.x) * 2;
+        g.fillStyle = 'rgba(40,224,255,0.25)';
+        g.beginPath();
+        g.ellipse(x, y, 9, 4.5, 0, 0, 6.3);
+        g.fill();
+        g.fillStyle = '#28e0ff';
+        g.fillRect(x - 5, y - 13 + bob, 10, 7);
+        g.fillStyle = '#04222a';
+        g.fillRect(x - 3.5, y - 11.5 + bob, 3, 2);
+      }
+    }
+    if (ui.editor) return;
+    // Where he is going: the route he will actually take, which may not be the short way.
+    if (p.path && p.pathI < p.path.length) {
+      g.beginPath();
+      g.moveTo(isoX(p.x, p.y), isoY(p.x, p.y));
+      for (let n = p.pathI; n < p.path.length; n++) g.lineTo(isoX(p.path[n].x, p.path[n].y), isoY(p.path[n].x, p.path[n].y));
+      g.strokeStyle = p.run ? 'rgba(255,210,60,0.4)' : 'rgba(40,224,255,0.38)';
+      g.lineWidth = 1.3;
+      g.setLineDash([3, 5]);
+      g.lineDashOffset = -time * 10;
+      g.stroke();
+      g.setLineDash([]);
+      const end = p.path[p.path.length - 1];
+      this.circle(g, end.x, end.y, 0.16);
+      g.fillStyle = p.run ? 'rgba(255,210,60,0.5)' : 'rgba(40,224,255,0.5)';
+      g.fill();
+    }
+    // The player's ring, the order marker, and what the cursor is over.
+    this.circle(g, p.x, p.y, 0.42);
+    g.strokeStyle = p.crouch ? 'rgba(40,224,255,0.5)' : 'rgba(40,224,255,0.85)';
+    g.lineWidth = 1.4;
+    g.stroke();
+    if (ui.marker && time - ui.marker.t < 0.6) {
+      const k = (time - ui.marker.t) / 0.6;
+      this.circle(g, ui.marker.x, ui.marker.y, 0.5 - k * 0.3);
+      g.strokeStyle = `rgba(${ui.marker.run ? '255,210,60' : '40,224,255'},${1 - k})`;
+      g.lineWidth = 2;
+      g.stroke();
+    }
+    if (ui.hover && !ui.mode) {
+      const o = ui.hover.obj;
+      const col = ui.hover.type === 'enemy' ? '255,90,90' : '255,255,255';
+      this.circle(g, o.x, o.y, ui.hover.type === 'device' ? 0.62 : 0.5);
+      g.strokeStyle = `rgba(${col},0.8)`;
+      g.lineWidth = 1.6;
+      g.stroke();
+    }
+    // Aiming a skill.
+    if (ui.mode && ui.cursor) {
+      const c = ui.cursor;
+      const m = ui.mode;
+      const range = m === 'clip' ? SKILLS.clip.range : m === 'emp' ? SKILLS.emp.range : m === 'pad' ? SKILLS.pad.placeReach : SKILLS.plug.reach;
+      this.circle(g, p.x, p.y, range);
+      g.strokeStyle = 'rgba(40,224,255,0.4)';
+      g.lineWidth = 1;
+      g.setLineDash([6, 5]);
+      g.stroke();
+      g.setLineDash([]);
+      const tx = ui.hover && ui.hover.type === 'enemy' && m !== 'clip' && m !== 'pad' ? ui.hover.obj.x : c.x;
+      const ty = ui.hover && ui.hover.type === 'enemy' && m !== 'clip' && m !== 'pad' ? ui.hover.obj.y : c.y;
+      const ok = ui.modeOk !== false;
+      const rgb = ok ? '40,224,255' : '255,90,90';
+      g.strokeStyle = `rgba(${rgb},0.6)`;
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(isoX(p.x, p.y), isoY(p.x, p.y, 0.7));
+      g.lineTo(isoX(tx, ty), isoY(tx, ty, m === 'clip' || m === 'pad' ? 0 : 0.7));
+      g.stroke();
+      const r = m === 'clip' ? SKILLS.clip.radius : m === 'pad' ? SKILLS.pad.trigger : 0.5;
+      this.circle(g, tx, ty, r);
+      g.fillStyle = `rgba(${rgb},0.08)`;
+      g.fill();
+      g.strokeStyle = `rgba(${rgb},0.8)`;
+      g.lineWidth = 1.5;
+      g.stroke();
+    }
+  }
+
+  unitAnim(id) {
+    let a = this.anim.get(id);
+    if (!a) this.anim.set(id, (a = { k: 0 }));
+    return a;
+  }
+
+  drawPlayer(g, time, dt, alpha) {
+    const s = this.world.state;
+    const p = s.player;
+    const a = this.unitAnim('player');
+    a.k += ((p.crouch ? 1 : 0) - a.k) * Math.min(1, dt * 12);
+    const f = screenDir(p.facing);
+    const act = p.action ? ({ plug: 'plug', use: 'use', door: 'use', carry: 'use', stash: 'use', pad: 'use', pickup: 'use', clip: 'throw', emp: 'aim' }[p.action.kind] || null) : null;
+    g.save();
+    g.translate(isoX(p.x, p.y), isoY(p.x, p.y));
+    g.globalAlpha = alpha;
+    const base = a.k > 0.5 ? 'eliezer_sneak' : 'eliezer_walk';
+    if (this.assets.chars[`${base}_front`]) {
+      shadow(g, 13);
+      const bob = act ? Math.sin(time * 14) * 0.8 : 0;
+      g.translate(0, bob);
+      a.h = drawSheet(g, this.assets.chars, base, a, f.fx, f.fy, p.walked * (a.k > 0.5 ? 5.2 : 4.4), p.moving);
+      if (p.carrying) {
+        // The machine over his shoulder.
+        const body = this.assets.props[`${(this.world.state.bodies.find((b) => b.id === p.carrying) || {}).kind}_body`];
+        g.translate(a.left ? 5 : -5, -a.h + 14);
+        if (body) g.drawImage(body.img, -body.w * 0.31, -body.h * 0.4, body.w * 0.62, body.h * 0.62);
+      }
+      if (p.hurtT > 0) {
+        g.globalAlpha = alpha * 0.5;
+        g.fillStyle = '#ff3030';
+        g.beginPath();
+        g.ellipse(0, -a.h / 2, 14, a.h / 2, 0, 0, 6.3);
+        g.fill();
+      }
+    } else {
+      g.scale(FIG, FIG);
+      a.h = 46 * FIG;
+      drawEliezer(g, { fx: f.fx, fy: f.fy, walk: p.walked * 5.4, moving: p.moving, k: a.k, carry: !!p.carrying, act, hurt: p.hurtT > 0 ? 1 : 0 });
+    }
+    g.restore();
+  }
+
+  drawEnemy(g, e, time, alpha) {
+    const K = ENEMY[e.kind];
+    const f = screenDir(e.facing);
+    const l = screenDir(e.look);
+    g.save();
+    if (K.fixed) {
+      g.translate(isoX(e.x, e.y), isoY(e.x, e.y, 1.75));
+      g.globalAlpha = alpha;
+      drawCamera(g, { lx: l.fx, ly: l.fy, tone: stateTone(e), off: e.state === 'off' || e.disabled });
+    } else {
+      let x = isoX(e.x, e.y);
+      if (e.state === 'dying') x += Math.sin(time * 70) * 1.2;
+      g.translate(x, isoY(e.x, e.y));
+      g.globalAlpha = e.state === 'dying' ? alpha * 0.8 : alpha;
+      const a = this.unitAnim(e.id);
+      const base = e.kind === 'overseer' ? 'overseer' : `${e.kind}_walk`;
+      if (this.assets.chars[`${base}_front`]) {
+        const tone = e.state === 'dying' ? 'off' : stateTone(e);
+        shadow(g, e.kind === 'enforcer' ? 17 : 12);
+        const hover = e.kind === 'overseer' ? -4 + Math.sin(time * 2.4 + e.x) * 2 : e.state === 'looped' ? Math.sin(time * 9) * 0.8 : 0;
+        g.translate(0, hover);
+        // Standing still, it faces where it is looking; walking, where it is going.
+        const dir = e.moving ? f : l;
+        a.h = drawSheet(g, this.assets.chars, base, a, dir.fx, dir.fy, e.walked * (e.kind === 'enforcer' ? 3.6 : 4.2), e.moving);
+        // A status light over the head, in the colour of its mood.
+        g.shadowColor = STATE_COLOR[tone];
+        g.shadowBlur = 8;
+        g.fillStyle = STATE_COLOR[tone];
+        g.beginPath();
+        g.arc(0, -a.h - 3, 2.2, 0, 6.3);
+        g.fill();
+        g.shadowBlur = 0;
+      } else {
+        g.scale(FIG, FIG);
+        a.h = ENEMY[e.kind].height * ZH * FIG;
+        drawRobot(g, {
+          kind: e.kind, fx: f.fx, fy: f.fy, lx: l.fx, ly: l.fy, walk: e.walked * 5.6, moving: e.moving,
+          tone: e.state === 'dying' ? 'off' : stateTone(e), aim: e.state === 'alert' && e.sees, loop: e.state === 'looped', t: time,
+        });
+      }
+    }
+    g.restore();
+  }
+
+  drawDevice(g, d, time, ui) {
+    const s = this.world.state;
+    const cx = isoX(d.x, d.y);
+    const cy = isoY(d.x, d.y);
+    if (d.type === 'door') {
+      const sp = this.art.door(d.open);
+      g.drawImage(sp.img, isoX(d.i, d.j) + sp.ox, isoY(d.i, d.j) + sp.oy, sp.w, sp.h);
+      const locked = d.remote || (d.requires && !s.flags[d.requires]);
+      const col = d.auto ? '#ffb020' : locked ? '#ff4545' : '#3dffb4';
+      const y = d.open ? cy - 3 : cy - 1.5 * ZH + 6;
+      g.save();
+      g.shadowColor = col;
+      g.shadowBlur = 8;
+      g.fillStyle = col;
+      g.fillRect(cx - 9, y, 18, 2.2);
+      g.restore();
+      return;
+    }
+    const name = d.type === 'container' ? 'dumpster' : d.look === 'breaker' ? 'breaker' : d.look === 'rack' ? null : 'terminal';
+    if (name) {
+      const sp = this.art.device(name);
+      g.drawImage(sp.img, cx - sp.w / 2, cy - sp.h * (1 + sp.foot), sp.w, sp.h);
+    }
+    if (d.type === 'terminal' && (!d.used || d.repeat)) {
+      // A marker that says "this can be used".
+      const bob = Math.sin(time * 3.2 + d.x) * 2.5;
+      const y = cy - (name ? 78 : 86) + bob;
+      g.save();
+      g.shadowColor = '#28e0ff';
+      g.shadowBlur = 10;
+      g.fillStyle = '#28e0ff';
+      g.beginPath();
+      g.moveTo(cx, y + 7);
+      g.lineTo(cx - 5, y);
+      g.lineTo(cx, y - 7);
+      g.lineTo(cx + 5, y);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
+  }
+
+  drawStanding(g, view, ui, time, dt) {
+    const w = this.world;
+    const s = w.state;
+    const p = s.player;
+    const hidden = p.crouch && w.level.hide[Math.floor(p.y) * w.W + Math.floor(p.x)];
+
+    const dyn = [];
+    dyn.push({ d: p.x + p.y, t: 0 });
+    for (const e of s.enemies) {
+      const fixed = ENEMY[e.kind].fixed;
+      if (e.state === 'off' && !fixed) continue;
+      dyn.push({ d: e.x + e.y + (fixed ? 0.7 : 0), t: 1, o: e });
+    }
+    for (const b of s.bodies) if (!b.carried && !b.stashed) dyn.push({ d: b.x + b.y - 0.35, t: 2, o: b });
+    for (const d of s.devices) dyn.push({ d: d.i + d.j + 1, t: 3, o: d });
+    dyn.sort((a, b) => a.d - b.d);
+
+    const drawDyn = (q) => {
+      if (q.t === 0) this.drawPlayer(g, time, dt, hidden ? 0.7 : 1);
+      else if (q.t === 1) this.drawEnemy(g, q.o, time, 1);
+      else if (q.t === 2) {
+        g.save();
+        g.translate(isoX(q.o.x, q.o.y), isoY(q.o.x, q.o.y));
+        const bs = this.assets.props[`${q.o.kind}_body`];
+        if (bs) {
+          g.fillStyle = 'rgba(0,0,0,0.35)';
+          g.beginPath();
+          g.ellipse(0, 2, bs.w * 0.5, bs.w * 0.2, 0, 0, 6.3);
+          g.fill();
+          if (Math.cos(q.o.facing) - Math.sin(q.o.facing) < 0) g.scale(-1, 1);
+          g.drawImage(bs.img, -bs.w / 2, -bs.h / 2 - 2, bs.w, bs.h);
+        } else {
+          g.scale(FIG, FIG);
+          drawBody(g, { kind: q.o.kind, facing: q.o.facing });
+        }
+        g.restore();
+      } else this.drawDevice(g, q.o, time, ui);
+    };
+
+    // The slice of the sorted sprites that can be on screen.
+    const st = this.statics;
+    const dMin = view.y0 / HH - 2;
+    const dMax = (view.y1 + this.maxH) / HH + 2;
+    let lo = 0;
+    let hi = st.length;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (st[m].d < dMin) lo = m + 1;
+      else hi = m;
+    }
+    // Where the player is on screen, to fade whatever stands in front of him.
+    const ppx = isoX(p.x, p.y);
+    const ppy = isoY(p.x, p.y) - 28;
+    const pd = p.x + p.y;
+    const fade = this.options.fade && !ui.editor;
+    let qi = 0;
+    for (let n = lo; n < st.length; n++) {
+      const sp = st[n];
+      if (sp.d > dMax) break;
+      while (qi < dyn.length && dyn[qi].d < sp.d) drawDyn(dyn[qi++]);
+      if (sp.x > view.x1 || sp.x + sp.w < view.x0 || sp.y > view.y1 || sp.y + sp.h < view.y0) continue;
+      let target = 1;
+      if (fade && sp.tall && sp.d > pd + 0.4 && ppx > sp.x - 12 && ppx < sp.x + sp.w + 12 && ppy > sp.y - 20 && ppy < sp.y + sp.h + 6) target = 0.3;
+      sp.a += (target - sp.a) * (this.snap > 0 ? 1 : 0.22);
+      if (sp.a < 0.985) {
+        g.globalAlpha = sp.a;
+        g.drawImage(sp.img, sp.x, sp.y, sp.w, sp.h);
+        g.globalAlpha = 1;
+      } else g.drawImage(sp.img, sp.x, sp.y, sp.w, sp.h);
+    }
+    while (qi < dyn.length) drawDyn(dyn[qi++]);
+    if (this.snap > 0) this.snap--;
+
+    // Faint copies, so nobody is ever fully hidden behind a wall.
+    if (!ui.editor) {
+      this.drawPlayer(g, time, 0, 0.3);
+      for (const e of s.enemies) if (e.state !== 'off' && !ENEMY[e.kind].fixed) this.drawEnemy(g, e, time, 0.26);
+    }
+  }
+
+  drawGlows(g, view, time) {
+    g.globalCompositeOperation = 'lighter';
+    for (const l of this.lights) {
+      const x = isoX(l.x, l.y);
+      const y = isoY(l.x, l.y, l.z || 0);
+      const r = l.r * 13;
+      if (x < view.x0 - r || x > view.x1 + r || y < view.y0 - r || y > view.y1 + r) continue;
+      const flick = l.color === '#ff3bd0' ? 0.8 + 0.2 * Math.sin(time * 13 + l.x * 3) * Math.sin(time * 2.3 + l.y) : 1;
+      g.globalAlpha = Math.min(1, l.a * 1.3) * flick;
+      g.drawImage(this.glow(l.color), x - r, y - r, r * 2, r * 2);
+    }
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  drawAbove(g, ui, time, dt) {
+    const w = this.world;
+    const s = w.state;
+    const p = s.player;
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+
+    // Beams and sparks.
+    this.beams = this.beams.filter((b) => (b.t += dt) < 0.22);
+    for (const b of this.beams) {
+      const a = 1 - b.t / 0.22;
+      g.save();
+      g.shadowColor = b.col;
+      g.shadowBlur = 12;
+      g.strokeStyle = hexA(b.col, a);
+      g.lineWidth = 2.6;
+      g.beginPath();
+      g.moveTo(isoX(b.x0, b.y0), isoY(b.x0, b.y0, 0.8));
+      g.lineTo(isoX(b.x1, b.y1), isoY(b.x1, b.y1, 0.7));
+      g.stroke();
+      g.strokeStyle = `rgba(255,255,255,${a})`;
+      g.lineWidth = 0.9;
+      g.stroke();
+      g.restore();
+    }
+    this.sparks = this.sparks.filter((k) => (k.t += dt) < k.dur);
+    for (const k of this.sparks) {
+      k.x += k.vx * dt;
+      k.y += k.vy * dt;
+      k.z = Math.max(0, k.z + k.vz * dt);
+      k.vz -= 9 * dt;
+      g.fillStyle = hexA(k.col, 1 - k.t / k.dur);
+      g.fillRect(isoX(k.x, k.y) - 1, isoY(k.x, k.y, k.z) - 1, 2, 2);
+    }
+    // A thrown paperclip in the air.
+    for (const pr of s.projectiles) {
+      const k = pr.t / pr.dur;
+      const x = pr.x0 + (pr.x1 - pr.x0) * k;
+      const y = pr.y0 + (pr.y1 - pr.y0) * k;
+      const zz = 0.8 * (1 - k) + Math.sin(k * Math.PI) * 1.6;
+      g.fillStyle = '#eaf2fa';
+      g.fillRect(isoX(x, y) - 1.5, isoY(x, y, zz) - 1.5, 3, 3);
+    }
+
+    // Marks over the machines.
+    for (const e of s.enemies) {
+      if (!isActive(e) || e.disabled) continue;
+      const K = ENEMY[e.kind];
+      const x = isoX(e.x, e.y);
+      const y = K.fixed ? isoY(e.x, e.y, 1.75) - 20 : isoY(e.x, e.y) - (this.unitAnim(e.id).h || 60) - 12;
+      const tone = stateTone(e);
+      if (e.state === 'looped') {
+        const left = 1 - e.stateT / e.dur;
+        g.strokeStyle = 'rgba(183,123,255,0.3)';
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.arc(x, y - 4, 7, 0, 6.3);
+        g.stroke();
+        g.strokeStyle = '#c79bff';
+        g.beginPath();
+        g.arc(x, y - 4, 7, -1.57, -1.57 + 6.283 * left);
+        g.stroke();
+        g.fillStyle = '#e4d2ff';
+        g.font = `bold 9px ${FONT}`;
+        g.fillText('∞', x, y - 1);
+      } else if (tone === 'alert') {
+        g.font = `bold 17px ${FONT}`;
+        g.fillStyle = '#ff4545';
+        g.strokeStyle = 'rgba(0,0,0,0.8)';
+        g.lineWidth = 3;
+        g.strokeText('!', x, y);
+        g.fillText('!', x, y);
+      } else if (e.detect > 0.02) {
+        g.fillStyle = 'rgba(0,0,0,0.6)';
+        g.fillRect(x - 11, y - 7, 22, 5);
+        g.fillStyle = e.detect > 0.66 ? '#ff8a3d' : '#ffd23d';
+        g.fillRect(x - 10, y - 6, 20 * Math.min(1, e.detect), 3);
+      } else if (tone === 'wary') {
+        g.font = `bold 15px ${FONT}`;
+        g.fillStyle = '#ffd23d';
+        g.strokeStyle = 'rgba(0,0,0,0.8)';
+        g.lineWidth = 3;
+        g.strokeText('?', x, y);
+        g.fillText('?', x, y);
+      }
+    }
+
+    // What the player is busy with.
+    if (p.action && p.action.dur > 0.4) {
+      const x = isoX(p.x, p.y);
+      const y = isoY(p.x, p.y) - (this.unitAnim('player').h || 60) - 16;
+      g.strokeStyle = 'rgba(0,0,0,0.6)';
+      g.lineWidth = 4.5;
+      g.beginPath();
+      g.arc(x, y, 7, 0, 6.3);
+      g.stroke();
+      g.strokeStyle = '#28e0ff';
+      g.lineWidth = 2.6;
+      g.beginPath();
+      g.arc(x, y, 7, -1.57, -1.57 + 6.283 * Math.min(1, p.action.t / p.action.dur));
+      g.stroke();
+    }
+
+    // Names of things under the cursor, or of everything while H is held.
+    const label = (x, y, text, col = '#cfe6ff') => {
+      g.font = `10px ${FONT}`;
+      const tw = g.measureText(text).width + 10;
+      g.fillStyle = 'rgba(5,9,14,0.82)';
+      g.fillRect(x - tw / 2, y - 11, tw, 14);
+      g.fillStyle = col;
+      g.fillText(text, x, y);
+    };
+    if (!ui.editor) {
+      for (const d of s.devices) {
+        const hov = ui.hover && ui.hover.obj === d;
+        if (!hov && !ui.highlight) continue;
+        let text = d.type === 'container' ? (p.carrying ? 'Stash the body' : `Dumpster${d.count ? ' (' + d.count + ')' : ''}`) : d.type === 'door' ? (d.open ? 'Close' : d.remote ? 'Sealed' : d.requires && !s.flags[d.requires] ? 'Locked' : 'Open') : d.used && !d.repeat ? 'Done' : d.label;
+        label(isoX(d.x, d.y), isoY(d.x, d.y, 2.3), text, '#8ff3ff');
+      }
+      if (ui.hover && ui.hover.type === 'enemy') {
+        const e = ui.hover.obj;
+        const K = ENEMY[e.kind];
+        label(isoX(e.x, e.y), (K.fixed ? isoY(e.x, e.y, 1.75) - 8 : isoY(e.x, e.y) - (this.unitAnim(e.id).h || 60)) - 30, K.name, '#ffb3b3');
+      } else if (ui.hover && ui.hover.type === 'body') label(isoX(ui.hover.obj.x, ui.hover.obj.y), isoY(ui.hover.obj.x, ui.hover.obj.y) - 16, 'Carry');
+      else if (ui.hover && ui.hover.type === 'item') label(isoX(ui.hover.obj.x, ui.hover.obj.y), isoY(ui.hover.obj.x, ui.hover.obj.y) - 14, 'Pick up');
+      if (ui.highlight) for (const b of s.bodies) if (!b.carried && !b.stashed) label(isoX(b.x, b.y), isoY(b.x, b.y) - 16, 'Body');
+    }
+
+    // Words floating up from whoever said them.
+    this.texts = this.texts.filter((q) => (q.t += dt) < q.dur);
+    for (const q of this.texts) {
+      let x = q.x;
+      let y = q.y;
+      let u0 = null;
+      if (q.id) {
+        const u = q.id === 'player' ? p : s.enemies.find((e) => e.id === q.id);
+        if (!u) continue;
+        u0 = u;
+        x = u.x;
+        y = u.y;
+      }
+      const k = q.t / q.dur;
+      if (q.big) continue; // '?' and '!' are shown by the marks above
+      const top = q.id ? (ENEMY[u0 && u0.kind] && ENEMY[u0.kind].fixed ? 76 : this.unitAnim(q.id).h || 60) : 52;
+      g.font = `bold 10px ${FONT}`;
+      g.globalAlpha = k < 0.75 ? 1 : (1 - k) * 4;
+      g.strokeStyle = 'rgba(0,0,0,0.85)';
+      g.lineWidth = 3;
+      g.lineJoin = 'round';
+      const sx = isoX(x, y);
+      const sy = isoY(x, y) - top - 28 - k * 12;
+      g.strokeText(q.text, sx, sy);
+      g.fillStyle = q.col;
+      g.fillText(q.text, sx, sy);
+      g.globalAlpha = 1;
+    }
+  }
+
+  drawRain(g, dt) {
+    const { vw, vh } = this.cam;
+    g.strokeStyle = 'rgba(170,200,230,0.22)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (const d of this.rain) {
+      d.y += d.v * dt * 1.5;
+      d.x -= d.v * dt * 0.22;
+      if (d.y > 1.05) {
+        d.y = -0.05;
+        d.x = Math.random() * 1.2;
+      }
+      const x = d.x * vw;
+      const y = d.y * vh;
+      g.moveTo(x, y);
+      g.lineTo(x - d.l * 0.16, y + d.l);
+    }
+    g.stroke();
+  }
+
+  drawVignette(g, s, time, ui) {
+    const { vw, vh } = this.cam;
+    if (!this.vignette || this.vignette.width !== Math.ceil(vw / 4)) {
+      const c = makeCanvas(vw / 4, vh / 4);
+      const v = c.getContext('2d');
+      const gr = v.createRadialGradient(c.width / 2, c.height / 2, c.height * 0.35, c.width / 2, c.height / 2, c.width * 0.72);
+      gr.addColorStop(0, 'rgba(0,0,0,0)');
+      gr.addColorStop(1, 'rgba(0,3,10,0.62)');
+      v.fillStyle = gr;
+      v.fillRect(0, 0, c.width, c.height);
+      this.vignette = c;
+    }
+    if (!ui.editor) g.drawImage(this.vignette, 0, 0, vw, vh);
+    if (s.alarmT > 0 && !ui.editor) {
+      const a = 0.1 + 0.08 * Math.sin(time * 9);
+      const gr = g.createRadialGradient(vw / 2, vh / 2, vh * 0.3, vw / 2, vh / 2, vw * 0.7);
+      gr.addColorStop(0, 'rgba(255,40,40,0)');
+      gr.addColorStop(1, `rgba(255,40,40,${a * 2})`);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, vw, vh);
+    }
+    if (s.player.hurtT > 0) {
+      g.fillStyle = `rgba(255,30,30,${s.player.hurtT * 0.5})`;
+      g.fillRect(0, 0, vw, vh);
+    }
+  }
+}
+
+export { STATE_COLOR };

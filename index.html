@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>p(doom) Tactics</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="game">
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <div class="panel" id="objectives">
+    <div class="mission"><span id="m-title"></span><span id="m-source"></span></div>
+    <ul id="obj-list"></ul>
+  </div>
+
+  <div id="topright">
+    <div class="panel" id="doom" title="Every alarm raises it">
+      <span class="lbl">p(doom)</span><span id="doom-val">20%</span>
+      <div class="bar"><i id="doom-bar"></i></div>
+    </div>
+    <div class="panel" id="clock">00:00</div>
+    <div class="btns">
+      <button data-act="save" title="Quick save (F5)">SAVE</button>
+      <button data-act="load" title="Quick load (F8)">LOAD</button>
+      <button data-act="follow" title="Camera keeps Eliezer in view">CAM</button>
+      <button data-act="cones" title="Show every view cone, or only the ones that matter (V)">CONES</button>
+      <button data-act="mute" title="Sound on/off (M)">SND</button>
+      <button data-act="pause" title="Pause (P or Esc)">II</button>
+    </div>
+  </div>
+
+  <div id="alarm">ALARM</div>
+  <div id="subtitles"></div>
+  <div id="toast"></div>
+
+  <div id="bottom">
+    <div class="panel" id="hero">
+      <div class="portrait"><img id="portrait" alt=""><div id="stance"></div></div>
+      <div class="who">
+        <div class="name">ELIEZER</div>
+        <div class="hp" id="hp"></div>
+        <div class="state" id="hero-state">standing</div>
+      </div>
+    </div>
+    <div id="skills"></div>
+    <div class="panel" id="keys">
+      <div><b>click</b> walk · <b>double-click</b> run</div>
+      <div><b>right-click</b> a machine: pin its cone · <b>right-drag</b> / <b>arrows</b> camera</div>
+      <div><b>wheel</b> zoom · <b>C</b> centre · <b>H</b> names · <b>Tab</b> fast-forward</div>
+    </div>
+  </div>
+</div>
+
+<div id="screen"></div>
+<div id="loading"><div class="box"><div class="t">p(doom) TACTICS</div><div class="bar"><i id="load-bar"></i></div></div></div>
+
+<script type="module" src="src/game/main.js"></script>
+</body>
+</html>

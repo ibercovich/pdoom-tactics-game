@@ -1,0 +1,44 @@
+{
+  "levels": [
+    {
+      "id": "stumbling-agents",
+      "title": "Stumbling Agents",
+      "source": "AI 2027 · Mid 2025",
+      "blurb": "Copy the Spec from an OpenBrain annex guarded by the first, clumsy generation of agents."
+    },
+    {
+      "id": "trillion-dollar-cluster",
+      "title": "Racing to the Trillion-Dollar Cluster",
+      "source": "Situational Awareness · IIIa",
+      "blurb": "A datacentre the size of a town is going up in the pines. All of its power comes through one substation."
+    },
+    {
+      "id": "covert-ai-projects",
+      "title": "Covert AI Projects",
+      "source": "AI 2040: Plan A · supplement",
+      "blurb": "An aluminium smelter with no plume, on a river, drawing a city’s worth of power. Read the serial numbers on what is inside."
+    }
+  ],
+  "upcoming": [
+    {
+      "title": "China Steals Agent-2",
+      "source": "AI 2027 · February 2027",
+      "blurb": "The weights are leaving the building tonight. Be in the server hall before the thieves are."
+    },
+    {
+      "title": "Lock Down the Labs",
+      "source": "Situational Awareness · IIIb",
+      "blurb": "The lab has the security of a startup. Walk in and prove it, before someone worse does."
+    },
+    {
+      "title": "Agent-4, the Superhuman AI Researcher",
+      "source": "AI 2027 · September 2027",
+      "blurb": "It is lying to its makers and the proof is on one machine. Bring the memo out."
+    },
+    {
+      "title": "Choose a Path",
+      "source": "AI 2040: Plan A · 2029",
+      "blurb": "Plan A needs both sides to believe the other has stopped. Tonight one of them has not."
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>p(doom) Tactics · level editor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="editor">
+<div id="ed-top">
+  <a class="logo" href="index.html">p(doom) <b>EDITOR</b></a>
+  <select id="lv" title="Open a level"></select>
+  <button id="new" title="Start a new level">New</button>
+  <button id="save" title="Save in this browser (Ctrl/Cmd+S). The game's menu lists levels saved here.">Save</button>
+  <button id="play" class="go" title="Play this level as it is now, in a new tab (P)">Play ▶</button>
+  <button id="export" title="Download this level as a .json file">Export</button>
+  <button id="import" title="Open a level from a .json file">Import</button>
+  <button id="revert" hidden title="Discard this browser's copy and go back to the level that ships with the game">Revert</button>
+  <button id="delete" hidden title="Delete this level from this browser">Delete</button>
+  <button id="todisk" hidden title="Dev server only: write levels/&lt;id&gt;.json into the project folder">To project</button>
+  <input type="file" id="import-file" accept=".json,application/json" hidden>
+  <span class="sep"></span>
+  <button id="undo" title="Undo (Ctrl/Cmd+Z)">Undo</button>
+  <button id="redo" title="Redo (Shift+Ctrl/Cmd+Z)">Redo</button>
+  <span class="sep"></span>
+  <span id="tools">
+    <button data-tool="select" title="Select and move entities (V)">Select</button>
+    <button data-tool="paint" title="Paint tiles (B)">Paint</button>
+    <button data-tool="rect" title="Fill a rectangle; hold Alt for its outline only (R)">Rect</button>
+    <button data-tool="fill" title="Flood fill (G)">Fill</button>
+    <button data-tool="erase" title="Clear blocks (E)">Erase</button>
+    <button data-tool="pick" title="Pick the tile under the cursor as the brush (I)">Pick</button>
+  </span>
+  <span class="sep"></span>
+  <label><input type="checkbox" id="grid" checked> grid</label>
+  <label><input type="checkbox" id="cones" checked> cones</label>
+  <span id="status"></span>
+</div>
+<div id="ed-left"></div>
+<canvas id="view"></canvas>
+<div id="ed-right">
+  <div id="inspector"></div>
+  <div id="problems"></div>
+</div>
+<div id="ed-new" hidden>
+  <div class="sheet" style="width:420px">
+    <h2>New level</h2>
+    <div class="form">
+      <label>id <input id="new-id" value="my-level" pattern="[a-z0-9-]+"></label>
+      <label>width <input id="new-w" type="number" value="40" min="8" max="96"></label>
+      <label>height <input id="new-h" type="number" value="32" min="8" max="96"></label>
+      <label>ground <select id="new-g"></select></label>
+    </div>
+    <div class="row"><button class="btn" id="new-ok">Create</button><button class="btn alt" id="new-cancel">Cancel</button></div>
+  </div>
+</div>
+<div id="loading"><div class="box"><div class="t">LEVEL EDITOR</div><div class="bar"><i id="load-bar"></i></div></div></div>
+<script type="module" src="src/editor/main.js"></script>
+</body>
+</html>
