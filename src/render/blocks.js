@@ -7,11 +7,55 @@
 // whatever the art. Sprites are cached by shape, so a long wall costs a few
 // images however many tiles it has.
 
+import { exteriorBase } from './rural.js';
+import { bridgeReflection } from './waterworks.js';
+import { bridgeLift, finishBridgeRails, PIER_DEPTH } from './railway.js';
+import { Gorge, gorgeOf } from './gorge.js';
+import { FieldHorizon, RURAL_FAR_BANK } from './horizon.js';
+import { visibleScenery, OverheadLines } from './conductors.js';
+import { footprintDepth } from './depth.js';
+import { portLayout, addPortStatics } from './port.js';
 import { BLOCKS } from '../defs/tiles.js';
 import { HW, HH, ZH, isoX, isoY, makeCanvas } from './iso.js';
 import { hash2 } from '../sim/util.js';
-import { KINDS, STOREY, layoutBuildings, windowState } from './buildings.js';
+import { buildingKinds, STOREY, layoutBuildings, windowState } from './buildings.js';
 import { layoutWalls, AE, AW, AS, AN } from './walls.js';
+
+const LED_LAMP = { ...BLOCKS.i, sprite: 'lamp_led', light: { ...BLOCKS.i.light, color: '#bdddf4', a: 0.48 } };
+const DESERT_BLOCKS = {
+  M: { ...BLOCKS.M, id: 'gulf_service_wall', side: 'gulf_louvres', top: 'gulf_apron' },
+  N: { ...BLOCKS.N, id: 'gulf_room_wall', side: 'gulf_cladding' },
+  '=': { ...BLOCKS['='], id: 'gulf_barrier', side: 'gulf_plaza', top: 'gulf_apron' },
+  o: { ...BLOCKS.o, sprite: 'gulf_stone' },
+};
+// Retain the tile's rules and footprint while changing its visible material.
+const ruralProp = (ch, sprite, name, extra = {}) => ({
+  ...BLOCKS[ch], id: sprite, shape: 'prop', sprite, name, ...extra,
+});
+const RURAL_BLOCKS = {
+  T: ruralProp('T', 'rural_poplar', 'Poplar', { id: 'tree_poplar' }),
+  O: ruralProp('O', 'rural_willow', 'Pollarded willow', { id: 'tree_willow' }),
+  R: ruralProp('R', 'rural_bale', 'Round hay bale'),
+  o: ruralProp('o', 'rural_trough', 'Stone trough'),
+  b: ruralProp('b', 'rural_hedge', 'Thick hedge (hiding place)'),
+  x: ruralProp('x', 'rural_ingots', 'Banded ingots'),
+  X: ruralProp('X', 'rural_anodes', 'Spent anode pallet'),
+  C: ruralProp('C', 'rural_carbon', 'Carbon bunker'),
+  q: ruralProp('q', 'rural_ladle', 'Crucible ladle'),
+  v: ruralProp('v', 'rural_pickup', 'Farm pickup (along x)'),
+  V: ruralProp('V', 'rural_pickup', 'Farm pickup (along y)'),
+  i: ruralProp('i', 'rural_lamp', 'Timber sodium lamp', {
+    light: { color: '#ffb35d', r: 5.4, a: 0.58, z: 2.20, dx: -0.18, dy: 0.17 },
+  }),
+  a: ruralProp('a', 'rural_deadpole', 'Old power pole'),
+  N: { ...BLOCKS.N, id: 'rural_room_wall', side: 'rural_wall' },
+};
+export function blockAppearance(ch, theme, i = 0, j = 0) {
+  if (theme === 'rural') return RURAL_BLOCKS[ch] || BLOCKS[ch];
+  if (theme !== 'desert') return BLOCKS[ch];
+  if (ch === 'i' && (i + j) % 3 !== 0) return LED_LAMP;
+  return DESERT_BLOCKS[ch] || BLOCKS[ch];
+}
 
 export const SS = 2; // sprite pixels per iso pixel
 
@@ -36,6 +80,13 @@ const PS = 2;
 const PW = 4;
 const PN = 8;
 
+// Freeze the Gulf kit's painted surfaces. Blitting a live canvas can replay
+// its texture transforms and lighting commands when Chrome flushes a frame.
+function staticCanvas(w, h, freeze) {
+  if (freeze && typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(Math.ceil(w), Math.ceil(h));
+  return makeCanvas(w, h);
+}
+
 export class BlockArt {
   constructor(assets) {
     this.assets = assets;
@@ -47,8 +98,8 @@ export class BlockArt {
    * hideL / hideR: the left / right side is covered by a neighbour.
    * ui, uj: the tile's position modulo the texture repeat, for continuity.
    */
-  box(def, hideL, hideR, ui, uj, variant) {
-    const key = `${def.id}|${hideL ? 1 : 0}${hideR ? 1 : 0}|${ui},${uj}|${variant}`;
+  box(def, hideL, hideR, ui, uj, variant, freeze = false) {
+    const key = `${def.id}|${hideL ? 1 : 0}${hideR ? 1 : 0}|${ui},${uj}|${variant}|${freeze}`;
     let s = this.cache.get(key);
     if (s) return s;
     const h = def.h;
@@ -61,7 +112,7 @@ export class BlockArt {
     const b = 1 - a;
     const topOnly = hideL && hideR;
     const hpx = topOnly ? 2 * HH : 2 * HH + h * ZH;
-    const cv = makeCanvas(2 * HW * SS + 2, hpx * SS + 2);
+    const cv = staticCanvas(2 * HW * SS + 2, hpx * SS + 2, freeze);
     const g = cv.getContext('2d');
     g.imageSmoothingQuality = 'high';
     const OX = HW * SS + 1;
@@ -127,7 +178,7 @@ export class BlockArt {
       if (!topOnly && !hideL && !hideR) line(P(b, b, h), P(b, b, 0), 'rgba(0,0,0,0.3)', 0.8);
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
-    s = { img: cv, ox: -HW - 1 / SS, oy: (topOnly ? -h * ZH : -h * ZH) - 1 / SS, w: cv.width / SS, h: cv.height / SS };
+    s = { img: cv.transferToImageBitmap?.() || cv, ox: -HW - 1 / SS, oy: -h * ZH - 1 / SS, w: cv.width / SS, h: cv.height / SS };
     this.cache.set(key, s);
     return s;
   }
@@ -170,14 +221,14 @@ export class BlockArt {
    *   partyL / partyR: that wall faces a lower neighbouring building, so it is a blank side wall
    */
   building(lot, par, hideL, hideR, colL, colR, ri, rj, partyL = false, partyR = false) {
-    const K = KINDS[lot.ch];
+    const K = buildingKinds(lot.theme)[lot.ch];
     const style = K.styles[lot.style];
     const roof = this.dressed(this.assets.texture(style.roof), lot.tint, null);
     const tu = roof.span;
     const neonL = !hideL && lot.neon && colL === lot.neon.col ? lot.neon.color : '';
     const sd = (lot.seed % 5) + lot.style * 11;
     const balcony = style.balcony && lot.seed % 3 === 0;
-    const key = `B|${lot.ch}${lot.style}|${lot.storeys}|${lot.tint}|${par}|${hideL ? '-' : `${colL % 4}${colL === 0 ? 'f' : ''}${neonL}${balcony ? 'b' : ''}${partyL ? 'p' : ''}`}|${hideR ? '-' : `${colR % 4}${colR === 0 ? 'f' : ''}${partyR ? 'p' : ''}`}|${hideL && hideR ? 0 : sd}|${ri % tu},${rj % tu}`;
+    const key = `B|${style.base}|${lot.ch}${lot.style}|${lot.storeys}|${lot.tint}|${par}|${hideL ? '-' : `${colL % 4}${colL === 0 ? 'f' : ''}${neonL}${balcony ? 'b' : ''}${partyL ? 'p' : ''}`}|${hideR ? '-' : `${colR % 4}${colR === 0 ? 'f' : ''}${partyR ? 'p' : ''}`}|${hideL && hideR ? 0 : sd}|${ri % tu},${rj % tu}`;
     let s = this.cache.get(key);
     if (s) return s;
     const h = lot.h;
@@ -186,7 +237,7 @@ export class BlockArt {
     const crownH = h - n * STOREY;
     const topOnly = hideL && hideR;
     const M = 2; // margin, so neighbouring roof tiles can overlap a hair and leave no seam
-    const cv = makeCanvas((2 * HW + 2 * M) * SS, ((topOnly ? 2 * HH : 2 * HH + h * ZH) + p * ZH + 2 * M) * SS);
+    const cv = staticCanvas((2 * HW + 2 * M) * SS, ((topOnly ? 2 * HH : 2 * HH + h * ZH) + p * ZH + 2 * M) * SS, lot.theme === 'desert');
     const g = cv.getContext('2d');
     g.imageSmoothingQuality = 'high';
     const OX = (HW + M) * SS;
@@ -194,7 +245,8 @@ export class BlockArt {
     const flat = () => g.setTransform(SS, 0, 0, SS, OX, OY);
     const LIFT = '#34343c';
     const tex = (name) => this.dressed((name && this.assets.tex[name]) || this.assets.texture(style.fallback), lot.tint, LIFT);
-    const hasParty = !!this.assets.tex.fa_party && !style.tower && !style.hall;
+    const partyTexture = lot.theme === 'desert' ? 'gulf_cladding' : 'fa_party';
+    const hasParty = !!this.assets.tex[partyTexture] && !style.tower && !style.hall;
     const quad = (a, b, c, d, fill) => {
       g.fillStyle = fill;
       g.beginPath();
@@ -219,7 +271,7 @@ export class BlockArt {
         const vTop = h - (k + 1) * STOREY;
         // A hall has a loading door only in some bays; the rest is plain cladding.
         const blank = party && hasParty;
-        const t = blank ? tex('fa_party') : k === 0 && !(style.hall && c4 >= 2) ? tex(style.base) : tex(style.upper);
+        const t = blank ? tex(partyTexture) : k === 0 && !(style.hall && c4 >= 2) ? tex(style.base) : tex(style.upper);
         const T = t.size;
         g.drawImage(t.img, (half * T) / 2, 0, T / 2, T, 0, vTop, 1, STOREY);
         (blank ? [] : t.lit || []).forEach((r, idx) => {
@@ -246,7 +298,8 @@ export class BlockArt {
           }
           let colour = r[4] || '#ffc070';
           if (state !== 'on') {
-            colour = state === 'cyan' ? '#46c8ff' : style.tower ? '#ffc070' : '#ff7ad9';
+            if (lot.theme === 'desert') colour = state === 'cyan' ? '#cce8f3' : '#ffc886';
+            else colour = state === 'cyan' ? '#46c8ff' : style.tower ? '#ffc070' : '#ff7ad9';
             g.globalCompositeOperation = 'color';
             g.fillStyle = colour;
             g.fillRect(x0, y0, x1 - x0, y1 - y0);
@@ -302,7 +355,7 @@ export class BlockArt {
         // Where one building ends and the next begins: a joint, and a downpipe.
         g.fillStyle = 'rgba(0,0,0,0.55)';
         g.fillRect(0, 0, 0.035, h);
-        if (!style.tower && !style.hall) {
+        if (!style.tower && !style.hall && lot.theme !== 'desert') {
           g.fillStyle = 'rgba(22,27,34,0.95)';
           g.fillRect(0.085, crownH * 0.5, 0.04, h - crownH * 0.5);
           g.fillStyle = 'rgba(90,104,118,0.5)';
@@ -429,7 +482,7 @@ export class BlockArt {
     if (!hideR) line(P(1, 1, h), P(1, 0, h), 'rgba(215,232,255,0.38)', 0.8);
     if (!hideL && !hideR) line(P(1, 1, h), P(1, 1, 0), 'rgba(0,0,0,0.35)', 0.9);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    s = { img: cv, ox: -HW - M, oy: -h * ZH - M, w: cv.width / SS, h: cv.height / SS };
+    s = { img: cv.transferToImageBitmap?.() || cv, ox: -HW - M, oy: -h * ZH - M, w: cv.width / SS, h: cv.height / SS };
     this.cache.set(key, s);
     return s;
   }
@@ -469,7 +522,7 @@ export class BlockArt {
     const lo = 0.5 - def.thin / 2;
     const hi = 0.5 + def.thin / 2;
     const M = 2;
-    const cv = makeCanvas((2 * HW + 2 * M) * SS, (2 * HH + h * ZH + 2 * M) * SS);
+    const cv = staticCanvas((2 * HW + 2 * M) * SS, (2 * HH + h * ZH + 2 * M) * SS, def.id === 'gulf_room_wall' || def.id === 'rural_room_wall');
     const g = cv.getContext('2d');
     g.imageSmoothingQuality = 'high';
     const OX = (HW + M) * SS;
@@ -508,7 +561,7 @@ export class BlockArt {
     else seg(lo, lo, hi, lo);
     g.stroke();
     g.setTransform(1, 0, 0, 1, 0, 0);
-    s = { img: cv, ox: -HW - M, oy: -h * ZH - M, w: cv.width / SS, h: cv.height / SS };
+    s = { img: cv.transferToImageBitmap?.() || cv, ox: -HW - M, oy: -h * ZH - M, w: cv.width / SS, h: cv.height / SS };
     this.cache.set(key, s);
     return s;
   }
@@ -570,12 +623,12 @@ export class BlockArt {
   }
 
   /** Chain-link fence joining whichever neighbours it has. mask bits: +x, -x, +y, -y. */
-  fence(def, mask) {
-    const key = `fence|${mask}`;
+  fence(def, mask, freeze = false) {
+    const key = `fence|${mask}|${freeze}`;
     let s = this.cache.get(key);
     if (s) return s;
     const h = def.h;
-    const cv = makeCanvas(2 * HW * SS + 2, (2 * HH + h * ZH) * SS + 2);
+    const cv = staticCanvas(2 * HW * SS + 2, (2 * HH + h * ZH) * SS + 2, freeze);
     const g = cv.getContext('2d');
     const OX = HW * SS + 1;
     const OY = h * ZH * SS + 1;
@@ -628,7 +681,7 @@ export class BlockArt {
     if (mask & 1) panel(0.5, 0.5, 1, 0.5);
     if (mask & 4) panel(0.5, 0.5, 0.5, 1);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    s = { img: cv, ox: -HW - 1 / SS, oy: -h * ZH - 1 / SS, w: cv.width / SS, h: cv.height / SS };
+    s = { img: cv.transferToImageBitmap?.() || cv, ox: -HW - 1 / SS, oy: -h * ZH - 1 / SS, w: cv.width / SS, h: cv.height / SS };
     this.cache.set(key, s);
     return s;
   }
@@ -694,7 +747,7 @@ function drawnProp(def) {
     g.fillRect(cx + 6, 6, 10, 4);
     const gl = g.createRadialGradient(cx + 11, 11, 0, cx + 11, 11, 10);
     gl.addColorStop(0, 'rgba(255,236,190,1)');
-    gl.addColorStop(0.3, 'rgba(255,196,107,0.7)');
+    gl.addColorStop(0.3, rgba(def.light.color, 0.7));
     gl.addColorStop(1, 'rgba(255,196,107,0)');
     g.fillStyle = gl;
     g.fillRect(cx, 0, 22, 22);
@@ -743,11 +796,88 @@ function drawnProp(def) {
  * Turn a parsed level into the list of standing sprites, sorted back to front,
  * plus its lights and the soft contact shadows for its props.
  */
-export function buildStatics(level, art) {
+export function buildStatics(level, art, camera) {
   const { W, H, json } = level;
   const statics = [];
   const lights = [];
   const contact = [];
+  const port = portLayout(level, art.assets);
+  const depthAt = footprintDepth(level, port?.buildings);
+  const depth = depthAt || ((x, y) => x + y);
+  let gorge;
+  const canyon = gorgeOf(json);
+  const cut = () => gorge ??= new Gorge(level, { horizon: new FieldHorizon(level, null, null, { x: RURAL_FAR_BANK }) });
+  function placeProp(def, i, j, r, outside = false) {
+    const [sx, sy] = def.span || [1, 1];
+    const s = art.prop(def, Math.floor(r * 97), !!def.mirror);
+    const tree = def.id.startsWith('tree');
+    const k = tree ? 0.88 + hash2(i, j, 23) * 0.26 : 1;
+    const cx = isoX(i + sx / 2, j + sy / 2);
+    const cy = isoY(i + sx / 2, j + sy / 2);
+    const w = s.w * k;
+    const h = s.h * k;
+    if (json.theme === 'desert' && def.span && def.vis === 2) {
+      // Recessed lights at the occupied base, below eye level. Only the
+      // stone and sand receive the pool; the art carries its own highlights.
+      const bronze = def.id === 'gulf_monument';
+      for (const offset of [0.12, 0.88]) lights.push({
+        x: i + offset * sx, y: j + sy, color: bronze ? '#ffbd72' : '#ffe1ac',
+        r: bronze ? 3.6 : 2.7, a: bronze ? 0.50 : 0.35, ground: true,
+      });
+    }
+    if (outside && def.span && json.theme === 'rural' && !def.sceneryOnly && !(json.railway && def.id === 'rural_siding')) {
+      const base = exteriorBase(def, art.assets);
+      statics.push({ ...base, x: cx - base.ox, y: cy - base.oy, d: depth(i + sx / 2, j + sy / 2) - 0.02, a: 1, tall: false });
+    }
+    let img = s.img, x = cx - w / 2, y = cy - h * (1 + s.foot);
+    const wetReeds = canyon && def.id === 'rural_reeds' && json.ground[j]?.[i] === 'w';
+    if (wetReeds) {
+      // The clumps grow on a shallow shelf just visible beyond the near rim.
+      // Offset the roots riverward, lower them to the water and mask any
+      // leaves hidden by the foreground. They cast no shadow on the field.
+      const gorge = cut();
+      const shelf = gorge.deep.px / (2 * HH) - 0.65 + 0.82 * r;
+      x -= shelf * HW;
+      y += gorge.deep.px - shelf * HH;
+      const bed = makeCanvas(img.width, img.height);
+      const water = bed.getContext('2d');
+      const roots = (1 + s.foot) * bed.height;
+      for (let n = 0; n < 14; n++) {
+        const px = (0.24 + 0.52 * hash2(n,i,j)) * bed.width;
+        const py = roots - 1.8 + 2.2 * Math.sin(n * 3.2);
+        water.fillStyle = n % 4 ? '#3a4443' : '#819090';
+        water.beginPath();
+        water.ellipse(px, py, 1 + 4 * hash2(n,j,81), 1.1, 0, 0, Math.PI * 2);
+        water.fill();
+      }
+      water.drawImage(img, 0, -2);
+      img = gorge.clip(bed, { x, y, w, h });
+    }
+    if (outside && def.id === 'rural_railbridge') {
+      y -= bridgeLift(json) * 2 * HH;
+      const gorge = canyon && cut();
+      const waterDepth = gorge ? gorge.deep.px : PIER_DEPTH * ZH;
+      const reflection = bridgeReflection(s, waterDepth);
+      if (gorge) {
+        // The top projects into this strip. Underneath, the girder and
+        // masonry disappear behind the same bank silhouette as the water.
+        img = gorge.clip(img, { x, y, w, h }, { above: g => g.fillRect(i - 0.16, j + 0.24, sx + 0.32, 1.6) });
+        finishBridgeRails(img, s);
+        reflection.img = gorge.clip(reflection.img, { x, y, w, h: reflection.h }, { water: true });
+      }
+      statics.push({ ...reflection, x, y, d: depth(i, j) - 1, a: 1, tall: false });
+    }
+    statics.push({
+      d: depth(i + sx / 2, j + sy / 2) + (def.hide ? 0.42 : 0) + (tree ? 0.05 : 0),
+      img, x, y, w, h, tall: tree || (def.span && def.vis === 2), a: 1,
+    });
+    if (!outside && !wetReeds && (json.theme === 'desert' || (def.id !== 'lamp' && def.id !== 'neon'))) {
+      const shadow = { x: i + sx / 2, y: j + sy / 2, r: tree ? 1.25 : 0.42 * Math.max(sx, sy) + 0.3 };
+      if (json.theme === 'desert' || json.theme === 'rural') Object.assign(shadow, { img: s.img, w, h, foot: s.foot });
+      if (json.theme === 'desert' && def.span && def.vis === 2 && def.id !== 'gulf_monument') shadow.pad = def.span;
+      contact.push(shadow);
+    }
+  }
   const lay = layoutBuildings(level);
   const blk = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? null : BLOCKS[json.blocks[j][i]] || null);
   const solid = (i, j, h) => {
@@ -758,17 +888,18 @@ export function buildStatics(level, art) {
   const lotOf = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? 0 : lay.lotAt[j * W + i]);
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
-      const def = blk(i, j);
+      if (port?.covered[j * W + i]) continue;
+      const def = blockAppearance(json.blocks[j][i], json.theme, i, j);
       if (!def || def.shape === 'none') continue;
       const bx = isoX(i, j);
       const by = isoY(i, j);
       const r = hash2(i, j, 17);
-      if (def.light) lights.push({ x: i + 0.5, y: j + 0.5, z: def.light.z ?? def.h * 0.7, ...def.light });
+      if (def.light) lights.push({ x: i + (def.span?.[0] ?? 1) / 2 + (def.light.dx || 0), y: j + (def.span?.[1] ?? 1) / 2 + (def.light.dy || 0), z: def.light.z ?? def.h * 0.7, ...def.light });
       const lotN = lotOf(i, j);
       if (lotN) {
         // A tile of a building: dressed by the lot it belongs to.
         const lot = lay.lots[lotN - 1];
-        const K = KINDS[lot.ch];
+        const K = buildingKinds(lot.theme)[lot.ch];
         const style = K.styles[lot.style];
         const hideL = solid(i, j + 1, lot.h);
         const hideR = solid(i + 1, j, lot.h);
@@ -782,7 +913,7 @@ export function buildStatics(level, art) {
         const partyL = !hideL && lotOf(i, j + 1) !== 0;
         const partyR = !hideR && lotOf(i + 1, j) !== 0;
         const s = art.building(lot, par, hideL, hideR, colL, colR, i, j, partyL, partyR);
-        statics.push({ d: i + j + 1, img: s.img, x: bx + s.ox, y: by + s.oy, w: s.w, h: s.h, tall: true, a: 1 });
+        statics.push({ d: depth(i + 0.5, j + 0.5), img: s.img, x: bx + s.ox, y: by + s.oy, w: s.w, h: s.h, tall: true, a: 1 });
         // Light from shop windows, doorways and beacons falls on the ground in front.
         const sd = (lot.seed % 5) + lot.style * 11;
         const spill = (col, x, y) => {
@@ -801,54 +932,61 @@ export function buildStatics(level, art) {
       }
       if (def.thin) {
         const s = art.thinWall(def, walls.arms[j * W + i], i, j);
-        statics.push({ d: i + j + 1, img: s.img, x: bx + s.ox, y: by + s.oy, w: s.w, h: s.h, tall: def.h >= 1, a: 1 });
+        statics.push({ d: depth(i + 0.5, j + 0.5), img: s.img, x: bx + s.ox, y: by + s.oy, w: s.w, h: s.h, tall: def.h >= 1, a: 1 });
         continue;
       }
       if (def.shape === 'box') {
         const hideL = !def.inset && !def.glass && solid(i, j + 1, def.h);
         const hideR = !def.inset && !def.glass && solid(i + 1, j, def.h);
         const variant = def.variants ? 1 + Math.floor(r * def.variants) : 0;
-        const s = art.box(def, hideL, hideR, i % 6, j % 6, variant);
-        statics.push({ d: i + j + 1, img: s.img, x: bx + s.ox, y: by + s.oy, w: s.w, h: s.h, tall: def.h >= 1, a: 1 });
+        const s = art.box(def, hideL, hideR, i % 6, j % 6, variant, json.theme === 'desert' || json.theme === 'rural');
+        statics.push({ d: depth(i + 0.5, j + 0.5), img: s.img, x: bx + s.ox, y: by + s.oy, w: s.w, h: s.h, tall: def.h >= 1, a: 1 });
       } else if (def.shape === 'fence') {
         const link = (ii, jj) => {
           const o = blk(ii, jj);
           return !!o && (o.shape === 'fence' || o.shape === 'box');
         };
         const mask = (link(i + 1, j) ? 1 : 0) | (link(i - 1, j) ? 2 : 0) | (link(i, j + 1) ? 4 : 0) | (link(i, j - 1) ? 8 : 0);
-        const s = art.fence(def, mask);
-        statics.push({ d: i + j + 1, img: s.img, x: bx + s.ox, y: by + s.oy, w: s.w, h: s.h, tall: false, a: 1 });
+        const s = art.fence(def, mask, json.theme === 'desert' || json.theme === 'rural');
+        statics.push({ d: depth(i + 0.5, j + 0.5), img: s.img, x: bx + s.ox, y: by + s.oy, w: s.w, h: s.h, tall: false, a: 1 });
       } else if (def.shape === 'prop') {
-        const [sx, sy] = def.span || [1, 1];
-        const s = art.prop(def, Math.floor(r * 97), !!def.mirror);
-        const tree = def.id.startsWith('tree');
-        const k = tree ? 0.88 + hash2(i, j, 23) * 0.26 : 1;
-        const cx = isoX(i + sx / 2, j + sy / 2);
-        const cy = isoY(i + sx / 2, j + sy / 2);
-        const w = s.w * k;
-        const h = s.h * k;
-        statics.push({
-          d: i + j + (sx + sy) / 2 + (def.hide ? 0.42 : 0) + (tree ? 0.05 : 0),
-          img: s.img, x: cx - w / 2, y: cy - h * (1 + s.foot), w, h, tall: tree, a: 1,
-        });
-        if (def.id !== 'lamp' && def.id !== 'neon') contact.push({ x: i + sx / 2, y: j + sy / 2, r: tree ? 1.25 : 0.42 * Math.max(sx, sy) + 0.3 });
+        placeProp(def, i, j, r);
       }
+    }
+  }
+  // Outside coordinates denote the same north-west anchor as an editor stamp,
+  // but never enter either rule grid.
+  const scenery = json.theme === 'rural' ? visibleScenery(json, camera) : json.scenery || [];
+  for (const { ch, x, y } of scenery) {
+    if (ch === '[' && json.theme === 'rural' && art.assets.props.rural_canal_pumps) continue; // baked below feet and fence
+    const def = blockAppearance(ch, json.theme, x, y);
+    if (!def || def.shape !== 'prop') continue;
+    const [w, h] = def.span || [1, 1];
+    if (!def.sceneryOnly && x < W && y < H && x + w > 0 && y + h > 0) continue;
+    placeProp(def, x, y, hash2(x, y, 17), true);
+  }
+  if (json.theme === 'rural') {
+    for (const door of json.entities.filter(e => e.type === 'door')) {
+      lights.push({ x: door.x, y: door.y, color: '#6fbdec', r: 3.1, a: 0.30, ground: true });
     }
   }
   // What stands on the roofs.
   for (const lot of lay.lots) {
-    const z = lot.h - KINDS[lot.ch].parapet;
+    const z = lot.h - buildingKinds(lot.theme)[lot.ch].parapet;
     for (const it of lot.items) {
+      if (port?.covered[it.j * W + it.i]) continue;
       const set = art.assets.propSet(it.name);
       if (!set.length) continue; // no art for it yet
       const s = set[Math.floor(hash2(it.i, it.j, 29) * set.length)];
       const cx = isoX(it.i + 0.5, it.j + 0.5);
       const cy = isoY(it.i + 0.5, it.j + 0.5, z);
-      statics.push({ d: it.i + it.j + 1.02, img: s.img, x: cx - s.w / 2, y: cy - s.h * (1 + s.foot), w: s.w, h: s.h, tall: true, a: 1 });
+      statics.push({ d: depth(it.i + 0.5, it.j + 0.5) + 0.02, img: s.img, x: cx - s.w / 2, y: cy - s.h * (1 + s.foot), w: s.w, h: s.h, tall: true, a: 1 });
       if (it.name === 'roof_mast') lights.push({ x: it.i + 0.5, y: it.j + 0.5, z: z + s.h / ZH - 0.1, color: '#ff4545', r: 1.1, a: 0.5, glow: true });
       if (it.name === 'roof_billboard') lights.push({ x: it.i + 0.5, y: it.j + 0.5, z: z + 1.2, color: '#28e0ff', r: 4, a: 0.4, glow: true });
     }
   }
+  if (port) addPortStatics(port, level, art.assets, depth, statics, contact);
   statics.sort((p, q) => p.d - q.d || p.x - q.x);
-  return { statics, lights, contact };
+  const overhead = json.theme === 'rural' ? new OverheadLines(json, scenery) : null;
+  return { statics, lights, contact, depthAt, overhead };
 }

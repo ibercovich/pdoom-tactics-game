@@ -4,27 +4,39 @@
       "id": "stumbling-agents",
       "title": "Stumbling Agents",
       "source": "AI 2027 · Mid 2025",
-      "blurb": "Copy the Spec from an OpenBrain annex guarded by the first, clumsy generation of agents."
+      "blurb": "Copy the Spec from an OpenBrain annex guarded by the first, clumsy generation of agents.",
+      "art": "brief_stumbling"
     },
     {
       "id": "trillion-dollar-cluster",
       "title": "Racing to the Trillion-Dollar Cluster",
       "source": "Situational Awareness · IIIa",
-      "blurb": "A datacentre the size of a town is going up in the pines. All of its power comes through one substation."
+      "blurb": "A datacentre the size of a town is going up in the pines. All of its power comes through one substation.",
+      "who": "daniel",
+      "art": "brief_cluster"
     },
     {
       "id": "covert-ai-projects",
       "title": "Covert AI Projects",
       "source": "AI 2040: Plan A · supplement",
-      "blurb": "An aluminium smelter with no plume, on a river, drawing a city’s worth of power. Read the serial numbers on what is inside."
+      "blurb": "Across the stubble fields, the old aluminium works is drawing a city’s worth of power. Its stacks are cold. Read the serial numbers inside.",
+      "who": "jensen",
+      "art": "brief_covert"
+    },
+    {
+      "id": "china-steals-agent-2",
+      "title": "China Steals Agent-2",
+      "source": "AI 2027 · February 2027",
+      "blurb": "Twenty-five pieces of Agent-2 are in the shore buffer. The first is already on the wire. Down at the slip, someone is loading the computers to run it.",
+      "crew": [
+        "eliezer",
+        "daniel",
+        "jensen"
+      ],
+      "art": "brief_night_tide"
     }
   ],
   "upcoming": [
-    {
-      "title": "China Steals Agent-2",
-      "source": "AI 2027 · February 2027",
-      "blurb": "The weights are leaving the building tonight. Be in the server hall before the thieves are."
-    },
     {
       "title": "Lock Down the Labs",
       "source": "Situational Awareness · IIIb",

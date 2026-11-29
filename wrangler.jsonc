@@ -1,0 +1,18 @@
+// How the game is published: a Cloudflare Worker serving static files (the whole game is in the browser). `npm run deploy` builds the folder with tools/site.mjs and uploads it.
+{
+  "name": "pdoom-tactics",
+  "compatibility_date": "2026-11-29",
+  // The one piece of server code: it serves the trailer in the pieces a video player asks for (see the file).
+  "main": "tools/site-worker.js",
+  "assets": {
+    // Only what tools/site.mjs copies there is ever uploaded: never .env, the raw art or the tools.
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/trailer/*"]
+  },
+  "routes": [
+    // (The MX and TXT records on pdoom.cc are the registrar's mail forwarding: leave them.)
+    { "pattern": "pdoom.cc", "custom_domain": true },
+    { "pattern": "www.pdoom.cc", "custom_domain": true }
+  ]
+}

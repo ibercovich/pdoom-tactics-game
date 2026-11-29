@@ -5,7 +5,8 @@
 // src/defs/tiles.js. Everything with behaviour is in `entities`.
 
 import { GROUND, BLOCKS, EMPTY } from '../defs/tiles.js';
-import { ENEMY, SKILLS } from '../defs/units.js';
+import { hashStr } from './util.js';
+import { ENEMY, SKILLS, CHARACTERS } from '../defs/units.js';
 
 export const FORMAT = 1;
 
@@ -52,6 +53,20 @@ export function normalizeLevel(json) {
   json.theme = json.theme || 'city';
   return json;
 }
+
+/**
+ * A fingerprint of everything in a level that a saved game depends on. A quick save is stamped with it,
+ * and one made on another version of the level (the map restyled, machines moved, another man) is not offered.
+ */
+export function levelStamp(json) {
+  return `3:${hashStr(JSON.stringify([json.width, json.height, json.ground, json.blocks, json.entities, json.objectives, json.deadline, json.transfer])).toString(36)}`;
+}
+
+/**
+ * Does it rain on this level? `weather` says ('rain' or 'clear'); left out, the theme decides
+ * (the lab, desert and rural themes are dry). Rain is drawn, heard and left in puddles by this one answer.
+ */
+export const rains = (json) => (json.weather ? json.weather !== 'clear' : !['lab', 'desert', 'rural'].includes(json.theme));
 
 /** JSON with one grid row per line, so levels diff and hand-edit well. */
 export function serializeLevel(json) {
@@ -118,6 +133,7 @@ export function validateLevel(json) {
   const W = json.width;
   const H = json.height;
   if (!(W > 0 && H > 0)) errors.push('width and height must be positive');
+  if (json.weather && !['rain', 'clear'].includes(json.weather)) errors.push(`unknown weather "${json.weather}" (rain or clear)`);
   for (const [name, table] of [['ground', GROUND], ['blocks', BLOCKS]]) {
     const rows = json[name] || [];
     if (rows.length !== H) errors.push(`${name} has ${rows.length} rows, expected ${H}`);
@@ -149,6 +165,8 @@ export function validateLevel(json) {
       players++;
       if (blockedAt(e.x, e.y)) errors.push('the player starts inside something solid');
       for (const k of e.skills || []) if (!SKILLS[k]) errors.push(`the player carries an unknown weapon "${k}"`);
+      if (e.honeypot && e.who !== 'jensen') errors.push(`${e.id}: only Jensen has a handler`);
+      if (e.who && !CHARACTERS[e.who]) errors.push(`the player is an unknown character "${e.who}"`);
     }
     if (e.type === 'zone' && e.teach && !SKILLS[e.teach]) errors.push(`${e.id}: explains an unknown weapon "${e.teach}"`);
     if (e.type === 'enemy') {
@@ -159,6 +177,10 @@ export function validateLevel(json) {
           if (blockedAt(p.x, p.y)) errors.push(`${e.id}: route point ${n} is inside something solid`);
         });
       }
+      // Only a person can be a spy, and a spy needs somewhere to walk off to when she is handed a box.
+      if (ENEMY[e.kind] && (e.spy || e.leave) && e.kind !== 'guard') errors.push(`${e.id}: only a guard can be a spy`);
+      if (e.leave && blockedAt(e.leave.x, e.leave.y)) errors.push(`${e.id}: the point she leaves by is inside something solid`);
+      if (e.spy && !e.leave) warnings.push(`${e.id}: a spy with no "leave" point vanishes where she started when she is given a box`);
     }
     if (e.type === 'door' || e.type === 'terminal' || e.type === 'container') {
       const i = Math.floor(e.x);
@@ -168,17 +190,32 @@ export function validateLevel(json) {
     }
     if (e.type === 'zone' && !(e.w > 0 && e.h > 0)) errors.push(`${e.id}: zone needs a width and height`);
   }
-  if (players !== 1) errors.push(`expected exactly one player, found ${players}`);
+  if (players < 1 || players > 3) errors.push(`expected one to three players, found ${players}`);
+  const names = new Set(json.entities.filter(e => e.type === 'player').map(e => e.who || 'eliezer'));
+  if (names.size !== players) errors.push('each player needs a different character');
+  for (const thing of [...json.entities, ...json.objectives]) {
+    if (thing.owner && !names.has(thing.owner)) errors.push(`${thing.id}: unknown owner ${thing.owner}`);
+  }
   for (const e of json.entities) {
     for (const a of e.actions || []) {
       if (['open', 'close', 'toggle', 'unlock'].includes(a.do) && !ids.has(a.target)) errors.push(`${e.id}: action targets unknown door "${a.target}"`);
     }
+  }
+  const t = json.transfer;
+  if (t && !(Number.isInteger(t.pieces) && t.pieces > 0 && t.interval > 0 && t.next > 0 && t.isolate)) errors.push('transfer needs pieces, interval, next and an isolation flag');
+  if (json.deadline !== undefined && !(json.deadline > 0)) errors.push('deadline must be positive');
+  for (const e of json.entities.filter(e => e.look === 'gpu' || e.look === 'freight')) {
+    if (!names.has('jensen') || (e.owner && e.owner !== 'jensen')) errors.push(`${e.id}: GPU freight needs Jensen`);
+    if (e.repeat) errors.push(`${e.id}: freight cannot be reusable`);
+    if (e.look === 'freight' && !(Number.isInteger(e.quota) && e.quota > 0)) errors.push(`${e.id}: set a positive case quota`);
   }
   const objIds = new Set();
   for (const o of json.objectives) {
     if (!o.id) errors.push('an objective has no id');
     objIds.add(o.id);
     if (o.type === 'reach' && !ids.has(o.zone)) errors.push(`objective ${o.id}: unknown zone "${o.zone}"`);
+    const zone = ids.get(o.zone);
+    if (o.type === 'reach' && zone && (zone.type !== 'zone' || (zone.owner && o.owner && o.owner !== zone.owner))) errors.push(`objective ${o.id}: incompatible exit ${o.zone}`);
     if (o.type === 'off') for (const t of o.targets || []) if (!ids.has(t)) errors.push(`objective ${o.id}: unknown target "${t}"`);
   }
   for (const o of json.objectives) for (const r of o.requires || []) if (!objIds.has(r)) errors.push(`objective ${o.id}: requires unknown objective "${r}"`);

@@ -1,6 +1,6 @@
 // Line of sight on the tile grid, and view cones.
 
-import { ENEMY } from '../defs/units.js';
+import { ENEMY, SKILLS } from '../defs/units.js';
 import { angDiff, deg } from './util.js';
 
 /** Result of the last castRay; reused to avoid allocating in hot loops. */
@@ -69,17 +69,22 @@ export function clearLine(w, x0, y0, x1, y1) {
  * How well a machine sees a point: 0 not at all, 1 only something standing
  * there (the striped part of the cone), 2 anything there (the solid part).
  */
+/** How far it sees just now: a throttled machine sees less far. */
+export const sightRange = (e) => ENEMY[e.kind].range * (e.throttleT > 0 ? SKILLS.throttle.sight : 1);
+
 export function seeLevel(w, e, tx, ty) {
+  if (e.friendly || e.state === 'leaving') return 0;
   const K = ENEMY[e.kind];
+  const R = sightRange(e);
   const dx = tx - e.x;
   const dy = ty - e.y;
   const d = Math.hypot(dx, dy);
-  if (d > K.range) return 0;
+  if (d > R) return 0;
   if (d < 0.05) return 2;
   if (Math.abs(angDiff(e.look, Math.atan2(dy, dx))) > deg(K.fov) / 2) return 0;
   castRay(w, e.x, e.y, dx / d, dy / d, d);
   if (ray.hit) return 0;
-  if (ray.dLow >= 0 || d > K.near * K.range) return 1;
+  if (ray.dLow >= 0 || d > K.near * R) return 1;
   return 2;
 }
 
@@ -89,14 +94,15 @@ export function seeLevel(w, e, tx, ty) {
  */
 export function coneShape(w, e, out, rays = 40) {
   const K = ENEMY[e.kind];
+  const R = sightRange(e);
   const half = deg(K.fov) / 2;
-  const nearR = K.near * K.range;
+  const nearR = K.near * R;
   if (!out || out.n !== rays) out = { n: rays, a0: 0, da: 0, near: new Float32Array(rays + 1), far: new Float32Array(rays + 1) };
   out.a0 = e.look - half;
   out.da = (half * 2) / rays;
   for (let i = 0; i <= rays; i++) {
     const a = out.a0 + out.da * i;
-    castRay(w, e.x, e.y, Math.cos(a), Math.sin(a), K.range);
+    castRay(w, e.x, e.y, Math.cos(a), Math.sin(a), R);
     out.far[i] = ray.dFull;
     out.near[i] = Math.min(ray.dFull, nearR, ray.dLow >= 0 ? ray.dLow : Infinity);
   }

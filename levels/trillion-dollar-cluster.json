@@ -11,6 +11,7 @@
     "Come in by the river. Leave the same way."
   ],
   "theme": "wild",
+  "weather": "clear",
   "width": 56,
   "height": 46,
   "objectives": [
@@ -51,15 +52,15 @@
       "text": "Never spotted"
     },
     {
-      "id": "clean",
-      "type": "noBodies",
-      "text": "No body found"
+      "id": "calm",
+      "type": "noRace",
+      "text": "Slowdown, not Race: never dash"
     },
     {
       "id": "fast",
       "type": "time",
-      "limit": 480,
-      "text": "Out in under eight minutes"
+      "limit": 240,
+      "text": "Out in under four minutes"
     }
   ],
   "art": "brief_cluster",
@@ -160,7 +161,7 @@
     "                        T           T bbT T O        b  "
   ],
   "entities": [
-    {"id":"player","type":"player","x":6.5,"y":38.5,"facing":270,"skills":["plug","clip","pad"]},
+    {"id":"player","type":"player","x":6.5,"y":38.5,"facing":270,"who":"daniel"},
     {"id":"boat","type":"zone","x":5,"y":37,"w":4,"h":4,"kind":"exit"},
     {"id":"s1","type":"enemy","kind":"scout","x":6.5,"y":31.5,"facing":270,"route":[{"x":6.5,"y":31.5,"wait":2},{"x":6.5,"y":28.5},{"x":14.5,"y":28.5,"wait":1.5},{"x":14.5,"y":22.5,"wait":2.5}],"loop":"pingpong"},
     {"id":"s2","type":"enemy","kind":"scout","x":18.5,"y":18.5,"facing":180,"sweep":24},
@@ -175,12 +176,12 @@
     {"id":"b2","type":"terminal","x":33.5,"y":17.5,"look":"breaker","duration":2.5,"label":"Trip bank B","actions":[{"do":"flag","id":"b2"},{"do":"noise","radius":13},{"do":"disable","group":"hallB"},{"do":"say","text":"Hall B is dark, and the camera on its wall with it. They will blame the grid operator for an hour or so."}]},
     {"id":"b3","type":"terminal","x":42.5,"y":17.5,"look":"breaker","duration":2.5,"label":"Trip bank C","actions":[{"do":"flag","id":"b3"},{"do":"noise","radius":13},{"do":"say","text":"Hall C is dark. That one was mid-checkpoint."}]},
     {"id":"bin1","type":"container","x":16.5,"y":11.5},
-    {"id":"t_start","type":"zone","x":4,"y":34,"w":6,"h":6,"say":"You can't hide a trillion dollars of compute. Three transformer banks, one breaker each. Then back to the boat."},
+    {"id":"t_start","type":"zone","x":4,"y":34,"w":6,"h":6,"say":"You can't hide a trillion dollars of compute. Three transformer banks, one breaker each. Then back to the boat.","teach":"forecast"},
     {"id":"t_done","type":"zone","x":0,"y":0,"w":56,"h":46,"requires":["b1","b2","b3"],"say":"Ten gigawatts, and it took three levers. Back to the boat, the way I came."},
-    {"id":"h_road","type":"zone","x":0,"y":27,"w":26,"h":8,"who":"hint","say":"The road is watched. Off it, the forest is yours: trees block sight, crouched in a bush you cannot be seen at all, and a body left in one will not be found."},
-    {"id":"h_gate","type":"zone","x":10,"y":13,"w":9,"h":12,"who":"hint","say":"The broad ones are Enforcers. A paperclip only makes them turn and look. The datapad still works: leave it where one walks. And never walk up to one that has seen you.","flag":"h_enforcer","unless":"h_enforcer"},
-    {"id":"h_gate2","type":"zone","x":24,"y":27,"w":20,"h":5,"who":"hint","say":"The broad ones are Enforcers. A paperclip only makes them turn and look. The datapad still works: leave it where one walks. And never walk up to one that has seen you.","flag":"h_enforcer","unless":"h_enforcer"},
-    {"id":"h_hole","type":"zone","x":18,"y":7,"w":29,"h":4,"who":"hint","say":"Somebody has cut the fence north of the middle transformers. The camera on the hall wall sweeps across the gap: go when it looks away. It is fed from bank B: trip that breaker and it goes dark with the hall."},
-    {"id":"h_yard","type":"zone","x":20,"y":12,"w":28,"h":15,"who":"hint","say":"A tripped breaker does not go unnoticed: the nearest machines come to look at it. Trip it and be somewhere else."}
+    {"id":"h_road","type":"zone","x":0,"y":27,"w":26,"h":8,"who":"hint","say":"The road is watched. Off it, the forest is yours: trees block sight, and crouched in a bush you cannot be seen at all. Daniel switches nothing off. Press A for the forecast and go where it shows nothing looking; F whistles, and brings whatever hears it to where you were.","teach":"whistle"},
+    {"id":"h_gate","type":"zone","x":10,"y":13,"w":9,"h":12,"who":"hint","say":"The broad ones are Enforcers: they see further and make up their minds sooner. Do not go in by the gates, which they watch. Somebody has cut a hole in the north fence, round behind the halls.","flag":"h_enforcer","unless":"h_enforcer"},
+    {"id":"h_gate2","type":"zone","x":24,"y":27,"w":20,"h":5,"who":"hint","say":"The broad ones are Enforcers: they see further and make up their minds sooner. Do not go in by the gates, which they watch. Somebody has cut a hole in the north fence, round behind the halls.","flag":"h_enforcer","unless":"h_enforcer"},
+    {"id":"h_hole","type":"zone","x":18,"y":7,"w":29,"h":4,"who":"hint","say":"The cut in the fence is ahead, north of the middle transformers. The camera on the hall wall sweeps across it: go when it looks away, or press D and click beyond it to dash through. It is fed from bank B: trip that breaker and it goes dark with the hall.","teach":"race"},
+    {"id":"h_yard","type":"zone","x":20,"y":12,"w":28,"h":15,"who":"hint","say":"A tripped breaker brings every machine in earshot to it, and a machine on its way to one does not turn for the next. Trip it, press S to slow them, and be gone. The strip between the transformers and the north fence is out of sight of the yard patrols while you stay low. The breakers are on the open side: step down between two transformers to reach one, and back up again.","teach":"slow"}
   ]
 }

@@ -51,6 +51,7 @@ for (const id of ids) {
       assert.equal(res.error, null);
       assert.equal(res.status, 'won');
       assert.equal(w.state.stats.alarms, 0, 'the playthrough raised an alarm');
+      assert.equal(w.state.stats.spotted, 0, 'someone spotted the player');
       assert.equal(w.state.stats.bodiesFound, 0, 'a body was found');
 
       // The simulation is deterministic: the same script gives the same game.

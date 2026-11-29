@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { blankLevel, validateLevel } from '../src/sim/level.js';
 import { createWorld, step, command, saveState, loadState } from '../src/sim/world.js';
 import { dueNotes } from '../src/sim/intro.js';
-import { SKILLS, hasSkill } from '../src/defs/units.js';
+import { SKILLS, CHARACTERS, hasSkill } from '../src/defs/units.js';
 
 function arena(edit = () => {}, player = {}) {
   const json = blankLevel(26, 14, 'c');
@@ -28,9 +28,9 @@ const level = (id) => JSON.parse(readFileSync(new URL(`../levels/${id}.json`, im
 
 test('a level that lists no weapons gives him all four; one that lists some gives only those', () => {
   const all = arena();
-  for (const k of Object.keys(SKILLS)) assert.ok(hasSkill(all.state.player, k), k);
+  for (const k of Object.keys(SKILLS)) assert.equal(hasSkill(all.state.player, k), CHARACTERS.eliezer.skills.includes(k), k);
   const some = arena(() => {}, { skills: ['plug', 'clip'] });
-  assert.deepEqual(some.state.player.skills, { plug: true, clip: true, pad: false, emp: false });
+  assert.deepEqual(Object.keys(some.state.player.skills).filter((k) => some.state.player.skills[k]), ['plug', 'clip']);
   assert.ok(!hasSkill(some.state.player, 'pad') && !hasSkill(some.state.player, 'emp'));
   // It is part of the state, so it survives a save.
   const again = arena(() => {}, { skills: ['plug', 'clip'] });
@@ -63,19 +63,33 @@ test('a level cannot list a weapon that does not exist', () => {
   assert.ok(errors.some((e) => e.includes('banana')), errors.join('; '));
 });
 
-test('the missions hand the weapons out one at a time', () => {
-  const carried = (id) => level(id).entities.find((e) => e.type === 'player').skills;
-  assert.deepEqual(carried('stumbling-agents'), ['plug', 'clip']);
-  assert.deepEqual(carried('trillion-dollar-cluster'), ['plug', 'clip', 'pad']);
-  assert.deepEqual(carried('covert-ai-projects'), ['plug', 'clip', 'pad', 'emp']);
-  // No hint talks about a weapon the mission does not give him.
-  const words = { pad: /datapad|press d\b/i, emp: /\bemp\b|press f\b/i, clip: /paperclip|press s\b/i };
-  for (const id of ['stumbling-agents', 'trillion-dollar-cluster']) {
+test('each of the first three missions has its own man and its own kit', () => {
+  const player = (id) => level(id).entities.find((e) => e.type === 'player');
+  const carried = (id) => player(id).skills || CHARACTERS[player(id).who || 'eliezer'].skills;
+  // Mission 1 gives Eliezer all four (the user, 2026-11-29: so they are introduced before mission 4), each taught at its own place.
+  assert.deepEqual(carried('stumbling-agents'), ['plug', 'clip', 'pad', 'emp']);
+  const m1 = level('stumbling-agents');
+  for (const k of ['clip', 'pad', 'emp']) assert.ok(m1.entities.some((e) => e.type === 'zone' && e.teach === k), `mission 1 teaches the ${k} somewhere`);
+  assert.equal(player('trillion-dollar-cluster').who, 'daniel');
+  assert.deepEqual(carried('trillion-dollar-cluster'), ['forecast', 'slow', 'race', 'whistle']);
+  assert.equal(player('covert-ai-projects').who, 'jensen');
+  assert.deepEqual(carried('covert-ai-projects'), ['charm', 'gift', 'throttle', 'update']);
+  // Eliezer is back in the fourth, with everything.
+  assert.deepEqual(carried('china-steals-agent-2'), ['plug', 'clip', 'pad', 'emp']);
+  // No hint talks about something the mission's man does not have.
+  const words = {
+    plug: /pull (its|the) plug|unplug|off switch/i, pad: /datapad/i, emp: /\bemp\b/i, clip: /paperclip/i,
+    forecast: /forecast/i, slow: /slow them|slowdown/i, race: /\bdash\b/i, whistle: /whistle/i,
+    charm: /\bcharm/i, gift: /boxed gpu|\bgift\b/i, throttle: /throttle/i, update: /driver update|push it .{0,12}update/i,
+  };
+  for (const id of ['stumbling-agents', 'trillion-dollar-cluster', 'covert-ai-projects', 'china-steals-agent-2']) {
     const L = level(id);
-    const has = new Set(carried(id));
+    const starts = L.entities.filter(e => e.type === 'player');
+    const kit = p => p.skills || CHARACTERS[p.who || 'eliezer'].skills;
+    const has = new Set(starts.flatMap(kit));
     for (const e of L.entities) {
       const text = [e.say, ...(e.actions || []).map((a) => a.text)].filter(Boolean).join(' ');
-      for (const [k, re] of Object.entries(words)) if (!has.has(k)) assert.ok(!re.test(text), `${id} ${e.id} talks about the ${k}: "${text}"`);
+      for (const [k, re] of Object.entries(words)) if (!(e.owner ? kit(starts.find(p => (p.who || 'eliezer') === e.owner)).includes(k) : has.has(k))) assert.ok(!re.test(text), `${id} ${e.id} talks about the ${k}: "${text}"`);
     }
     for (const b of L.bonus || []) assert.ok(b.type !== 'noEmp' || has.has('emp'), `${id}: a bonus about a weapon he does not carry`);
   }
@@ -200,15 +214,28 @@ test('an EMP round reaches a camera mounted in a wall, from in front of it and a
 });
 
 test('the mission that adds one weapon introduces it at once; nothing else is piled on', () => {
-  // Someone who has played mission 1 starts mission 2: the datapad is the one new thing.
-  const w = createWorld(level('trillion-dollar-cluster'));
+  // Someone who knows everything but one thing he carries: that one thing is the news, and comes up at once.
+  const w = arena((json) => json.entities.push(guard({ x: 20.5 })), { skills: ['plug', 'clip', 'pad'] });
   const known = { enemies: new Set(['scout', 'camera']), weapons: new Set(['plug', 'clip']) };
   assert.deepEqual(dueNotes(w, known, () => false), [{ kind: 'weapon', id: 'pad' }]);
-  // Someone who starts on mission 3 knowing nothing: one machine and the off switch, then nothing until asked.
-  const w3 = createWorld(level('covert-ai-projects'));
+  // Someone who starts on a late mission knowing nothing, with four things no zone explains: one machine and
+  // his first skill, then nothing until asked.
+  const late = arena((json) => json.entities.push(guard({ x: 20.5 })));
   const fresh = { enemies: new Set(), weapons: new Set() };
-  assert.deepEqual(dueNotes(w3, fresh, (e) => e.kind === 'scout').map((n) => n.id), ['scout', 'plug']);
-  assert.deepEqual(dueNotes(w3, fresh, (e) => e.kind === 'scout'), []);
+  assert.deepEqual(dueNotes(late, fresh, (e) => e.kind === 'scout').map((n) => n.id), ['scout', 'plug']);
+  assert.deepEqual(dueNotes(late, fresh, (e) => e.kind === 'scout'), []);
+  // Mission 3 explains each of Jensen's four at a place of its own, so the first machine comes alone,
+  // and each skill when he stands where it is taught.
+  const w3 = createWorld(level('covert-ai-projects'));
+  const new3 = { enemies: new Set(), weapons: new Set() };
+  assert.deepEqual(dueNotes(w3, new3, (e) => e.kind === 'scout').map((n) => n.id), ['scout']);
+  for (const k of ['throttle', 'update', 'charm', 'gift']) {
+    const z = w3.level.zones.find((q) => q.teach === k);
+    assert.ok(z, `mission 3 has a place that explains ${k}`);
+    w3.state.player.x = z.x + z.w / 2;
+    w3.state.player.y = z.y + z.h / 2;
+    assert.deepEqual(dueNotes(w3, new3, () => false), [{ kind: 'weapon', id: k }]);
+  }
 });
 
 test('he goes back to a crouch when he puts a body down, if he was crouched when he lifted it', () => {
@@ -267,4 +294,23 @@ test('a machine says "?" once when its attention is caught, not on every glimpse
     if (ev.type === 'bark' && ev.kind === 'curious') barks++;
   });
   assert.ok(barks <= 2, `${barks} "?" in four seconds`);
+});
+
+test("mission 2 brings Daniel's four skills up one at a time, where each is first wanted", () => {
+  const w = createWorld(level('trillion-dollar-cluster'));
+  const known = { enemies: new Set(['scout', 'camera']), weapons: new Set(['plug', 'clip']) }; // has played mission 1
+  const seen = [];
+  const at = (x, y) => {
+    w.state.player.x = x;
+    w.state.player.y = y;
+    seen.push(...dueNotes(w, known, () => false).map((n) => n.id));
+  };
+  at(6.5, 38.5);
+  assert.deepEqual(seen, ['forecast'], 'the forecast at the boat');
+  at(8.5, 30.5);
+  assert.deepEqual(seen, ['forecast', 'whistle'], 'the whistle by the road');
+  at(30.5, 9.5);
+  assert.deepEqual(seen, ['forecast', 'whistle', 'race'], 'the dash before the camera');
+  at(30.5, 14.5);
+  assert.deepEqual(seen, ['forecast', 'whistle', 'race', 'slow'], 'slowing them in the yard');
 });

@@ -4,6 +4,7 @@
 
 import { validateLevel } from './level.js';
 import { createWorld, rebuildDynamic } from './world.js';
+import { squad, permits } from './squad.js';
 import { findPath } from './path.js';
 
 export function checkLevel(json) {
@@ -16,7 +17,7 @@ export function checkLevel(json) {
     errors.push(err.message);
     return { errors, warnings };
   }
-  const p = w.state.player;
+  const team = squad(w.state);
   // Routes are walked with the doors as they start.
   for (const e of w.state.enemies) {
     for (const pt of e.route || []) {
@@ -29,13 +30,18 @@ export function checkLevel(json) {
   // The player's goals must be reachable at least with every door open.
   for (const d of w.state.devices) if (d.type === 'door') d.open = true;
   rebuildDynamic(w);
-  const need = [];
-  for (const d of w.state.devices) if (d.type !== 'door') need.push([d.id, d.x, d.y]);
-  for (const z of w.level.zones) if (json.objectives.some((o) => o.zone === z.id)) need.push([z.id, z.x + z.w / 2, z.y + z.h / 2]);
-  for (const it of w.state.items) need.push([it.id, it.x, it.y]);
-  for (const [name, x, y] of need) {
-    if (!findPath(w, p.x, p.y, x, y, { snap: 2 })) errors.push(`${name} cannot be reached from the start, even with every door open`);
+  function checkReach(id, x, y, owner) {
+    const reachable = team.some(p => permits({owner}, p) && findPath(w, p.x, p.y, x, y, { snap: 2 }));
+    if (!reachable) errors.push(`${id} cannot be reached by ${owner || 'any player'}, even with every door open`);
   }
+  for (const d of w.state.devices) {
+    if (d.type !== 'door') checkReach(d.id, d.x, d.y, d.owner);
+  }
+  for (const o of json.objectives.filter(o => o.type === 'reach')) {
+    const z = w.level.zones.find(z => z.id === o.zone);
+    if (z) checkReach(z.id, z.x + z.w / 2, z.y + z.h / 2, o.owner || z.owner);
+  }
+  for (const it of w.state.items) checkReach(it.id, it.x, it.y, it.owner);
   const flags = new Set();
   for (const e of json.entities) {
     for (const a of e.actions || []) if (a.do === 'flag') flags.add(a.id);

@@ -19,7 +19,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { BARKS, RULE_LINES, VOICE_NAME, VOICE_CANDIDATES, VOICE_STYLE, line, levelLines, voiceId } from '../src/defs/voice.js';
+import { VOICE_CANDIDATES, line, levelLines, standingLines, voiceId } from '../src/defs/voice.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -27,7 +27,7 @@ const flags = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) 
 const [cmd = 'make', ...rest] = args.filter((a) => !a.startsWith('--'));
 
 const model = flags.model || 'gemini-3.8-flash-tts';
-const voice = flags.voice || VOICE_NAME;
+const voice = typeof flags.voice === 'string' ? flags.voice : null; // one voice for everything, instead of each speaker's own
 const outDir = join(root, 'assets', 'voice');
 const manifestFile = join(outDir, 'manifest.json');
 const API = 'https://generativelanguage.googleapis.com/v1beta/interactions';
@@ -41,22 +41,23 @@ function apiKey() {
   process.exit(1);
 }
 
-/** Every line he can say: [{ text, say, style, id, from }], each once. */
+/** Every line anybody can say: [{ text, say, style, id, who, voice, from }], each once. */
 function allLines() {
   const out = new Map();
-  const add = (entry, from) => {
-    const l = line(entry);
-    if (!out.has(l.id)) out.set(l.id, { ...l, from });
-  };
-  for (const [cat, b] of Object.entries(BARKS)) for (const e of b.lines) add(e, cat);
-  for (const t of RULE_LINES) add(t, 'rules');
+  for (const l of standingLines()) if (!out.has(l.id)) out.set(l.id, l);
   const index = JSON.parse(readFileSync(join(root, 'levels', 'index.json'), 'utf8'));
-  for (const { id } of index.levels) for (const t of levelLines(JSON.parse(readFileSync(join(root, 'levels', `${id}.json`), 'utf8')))) add(t, id);
+  for (const { id } of index.levels) {
+    const json = JSON.parse(readFileSync(join(root, 'levels', `${id}.json`), 'utf8'));
+    for (const entry of levelLines(json)) {
+      const l = { ...entry, from: id };
+      if (!out.has(l.id)) out.set(l.id, l);
+    }
+  }
   return [...out.values()];
 }
 
 /** What a recording was made from: if this changes, it is made again. */
-const signature = (l) => voiceId([l.say, l.style, voice, model].join('|'));
+const signature = (l) => voiceId([l.say, l.style, voice || l.voice, model].join('|'));
 
 function run(bin, argv, opts = {}) {
   const r = spawnSync(bin, argv, { encoding: 'utf8', ...opts });
@@ -80,7 +81,7 @@ function master(src, dest) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Ask Gemini to speak one line; returns the audio as a buffer and whether it is a finished WAV. */
-async function synthesise(l, key, withVoice = voice) {
+async function synthesise(l, key, withVoice = voice || l.voice) {
   const body = {
     model,
     input: [{ type: 'user_input', content: [{ type: 'text', text: l.say, annotations: [{ type: 'speech_metadata', style: l.style }] }] }],
@@ -116,7 +117,7 @@ async function synthesise(l, key, withVoice = voice) {
 }
 
 /** One line to one mp3. Returns its length. */
-async function record(l, dest, key, withVoice = voice) {
+async function record(l, dest, key, withVoice = voice || l.voice) {
   const tmp = mkdtempSync(join(tmpdir(), 'voice-'));
   try {
     const buf = await synthesise(l, key, withVoice);
@@ -147,14 +148,15 @@ if (cmd === 'list') {
   for (const l of lines) console.log(`${have[l.id] ? 'voiced' : '  -   '}  ${l.from.padEnd(24)} ${l.text}`);
   console.log(`\n${lines.length} lines · ${lines.filter((l) => have[l.id]).length} voiced · ${lines.filter((l) => !have[l.id]).length} without a recording`);
 } else if (cmd === 'audition') {
-  const l = line(rest.join(' ') || 'Your map is my territory. Gotta lower that p doom.');
-  const dir = join(root, 'assets', 'voice', 'audition');
+  // --who=<character> auditions in that character's delivery, into a folder of its own.
+  const l = line(rest.join(' ') || 'Your map is my territory. Gotta lower that p doom.', flags.who);
+  const dir = join(root, 'assets', 'voice', 'audition', ...(flags.who ? [flags.who] : []));
   mkdirSync(dir, { recursive: true });
   const key = apiKey();
-  for (const v of flags.voice ? [flags.voice] : VOICE_CANDIDATES) {
+  for (const v of flags.voice ? flags.voice.split(',') : VOICE_CANDIDATES) {
     try {
       const dur = await record(l, join(dir, `${v}.mp3`), key, v);
-      console.log(`${v.padEnd(14)} ${dur}s  assets/voice/audition/${v}.mp3`);
+      console.log(`${v.padEnd(14)} ${dur}s  ${join(dir, `${v}.mp3`).slice(root.length + 1)}`);
     } catch (e) {
       console.error(`${v}: ${e.message}`);
       if (e.fatal) process.exit(1);
@@ -211,14 +213,15 @@ if (cmd === 'list') {
     const have = manifest.lines[l.id];
     return flags.force || !have || have.sig !== signature(l) || !existsSync(join(outDir, have.src));
   });
-  console.log(`${lines.length} lines; ${todo.length} to record with ${model} as ${voice}${flags.dry ? ' (dry run)' : ''}`);
+  console.log(`${lines.length} lines; ${todo.length} to record with ${model}${voice ? ` as ${voice}` : ''}${flags.dry ? ' (dry run)' : ''}`);
   if (flags.dry) {
     for (const l of todo) console.log(`  ${l.from.padEnd(24)} ${l.text}`);
     process.exit(0);
   }
   const key = todo.length ? apiKey() : null;
   const save = () => {
-    manifest.voice = voice;
+    manifest.voices = Object.fromEntries(lines.map((l) => [l.who, voice || l.voice]));
+    delete manifest.voice;
     manifest.engine = model;
     manifest.lines = Object.fromEntries(Object.entries(manifest.lines).sort(([a], [b]) => (a < b ? -1 : 1)));
     writeFileSync(manifestFile, JSON.stringify(manifest, null, 1) + '\n');
@@ -231,7 +234,7 @@ if (cmd === 'list') {
       manifest.lines[l.id] = { src: `${l.id}.mp3`, dur, sig: signature(l), text: l.text };
       made++;
       if (suspicious(l, dur)) odd.push(`${dur}s  ${l.text}`);
-      console.log(`  ${String(dur).padStart(5)}s  ${l.text}`);
+      console.log(`  ${String(dur).padStart(5)}s  ${l.who.padEnd(8)} ${l.text}`);
       if (made % 8 === 0) save();
     } catch (e) {
       console.error(`  FAILED  ${l.text}\n          ${e.message}`);

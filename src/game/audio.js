@@ -19,14 +19,26 @@ export class Sound {
     if (!AC) return;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.6;
+    this.master.gain.value = this.muted || this.hushed ? 0 : 0.6;
     this.master.connect(this.ctx.destination);
     this.ambient();
   }
 
   setMuted(m) {
     this.muted = m;
-    if (this.master) this.master.gain.value = m ? 0 : 0.6;
+    if (this.master) this.master.gain.value = m || this.hushed ? 0 : 0.6;
+  }
+
+  /** Silence for as long as something else has the floor (the trailer on the title screen). */
+  hush(on) {
+    this.hushed = on;
+    this.setMuted(this.muted);
+  }
+
+  /** The hiss of rain under everything: on where it rains, off on a dry night. */
+  setRain(on) {
+    this.raining = on;
+    if (this.rainGain) this.rainGain.gain.value = on ? 0.035 : 0;
   }
 
   noiseBuffer(seconds) {
@@ -48,7 +60,8 @@ export class Sound {
     bp.frequency.value = 3200;
     bp.Q.value = 0.4;
     const rg = c.createGain();
-    rg.gain.value = 0.035;
+    this.rainGain = rg;
+    this.setRain(this.raining !== false);
     rain.connect(bp).connect(rg).connect(this.master);
     rain.start();
     // A low hum, two oscillators a little apart so it beats slowly.
@@ -144,6 +157,46 @@ export class Sound {
         break;
       case 'hurt':
         this.tone(140, 0.25, { type: 'square', vol: 0.16, slide: -70 });
+        break;
+      case 'whistle':
+        // Two notes, the second higher: a referee's whistle, more or less.
+        this.tone(2350, 0.16, { type: 'square', vol: 0.05 });
+        this.tone(2900, 0.34, { type: 'square', vol: 0.06, delay: 0.14 });
+        this.hiss(0.5, { vol: 0.08, freq: 2800, q: 6 });
+        break;
+      case 'slow':
+        // Everything winding down.
+        this.tone(520, 0.9, { type: 'sine', vol: 0.12, slide: -380 });
+        this.hiss(0.9, { vol: 0.1, freq: 900, q: 0.7, type: 'lowpass' });
+        break;
+      case 'race':
+        this.hiss(0.45, { vol: 0.16, freq: 1600, q: 0.8 });
+        this.tone(300, 0.3, { type: 'sawtooth', vol: 0.05, slide: 500 });
+        break;
+      case 'snap':
+        // A camera shutter: two clicks.
+        this.hiss(0.03, { vol: 0.2, freq: 5200, q: 2 });
+        this.hiss(0.04, { vol: 0.16, freq: 3600, q: 2, delay: 0.07 });
+        break;
+      case 'charm':
+        this.tone(660, 0.12, { type: 'triangle', vol: 0.08 });
+        this.tone(880, 0.2, { type: 'triangle', vol: 0.08, delay: 0.1 });
+        break;
+      case 'gift':
+        this.hiss(0.12, { vol: 0.12, freq: 900, q: 1 });
+        this.tone(523, 0.16, { type: 'triangle', vol: 0.07, delay: 0.1 });
+        break;
+      case 'throttle':
+        this.tone(900, 0.5, { type: 'sawtooth', vol: 0.07, slide: -600 });
+        break;
+      case 'update':
+        this.tone(1200, 0.06, { type: 'square', vol: 0.05 });
+        this.tone(1200, 0.06, { type: 'square', vol: 0.05, delay: 0.12 });
+        this.tone(1600, 0.14, { type: 'square', vol: 0.05, delay: 0.24 });
+        break;
+      case 'compromised':
+        this.tone(440, 0.5, { type: 'sine', vol: 0.12, slide: -200 });
+        this.tone(660, 0.5, { type: 'sine', vol: 0.08, slide: -300, delay: 0.05 });
         break;
       case 'curious':
         this.tone(700, 0.08, { type: 'sine', vol: 0.07 });

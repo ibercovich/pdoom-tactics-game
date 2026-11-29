@@ -15,6 +15,11 @@ const LABELS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
  * '&' datapad, '!' a pickup. Tiles a machine can see are ':' (sees anything)
  * and '.' (sees only a standing figure).
  */
+// The desert's tiles, shown as the symbol of the kind of thing they are to the rules, so that the text map
+// keeps one meaning per character (a palm is not a closed door, a monument not a dumpster): a date palm is a
+// tree, saltbush a bush, a solar table low cover, a bollard a post, and every landmark a building.
+const SHOWN = { D: 'T', h: 'b', Y: 'x', j: 'i', U: '#', A: '#', Q: '#', E: '#', W: '#', '|': '#' };
+
 export function ascii(w, opts = {}) {
   const s = w.state;
   const { W, H } = w;
@@ -28,7 +33,7 @@ export function ascii(w, opts = {}) {
     for (let i = 0; i < W; i++) {
       const b = w.level.json.blocks[j][i];
       const g = w.level.groundAt(i, j);
-      row.push(b !== ' ' ? b : g.walk ? ' ' : '~');
+      row.push(b !== ' ' ? SHOWN[b] || b : g.walk ? ' ' : '~');
     }
     grid.push(row);
   }
@@ -60,10 +65,11 @@ export function ascii(w, opts = {}) {
     // A machine that is off shows as its body ('%'), wherever that has been taken; a dead camera stays put.
     if (isActive(e) || ENEMY[e.kind].fixed) put(e.x, e.y, isActive(e) ? ch : ch.toLowerCase());
     legend.push(
-      `${ch} ${e.id.padEnd(8)} ${e.kind.padEnd(8)} ${e.state.padEnd(11)} (${e.x.toFixed(1)},${e.y.toFixed(1)}) look ${((toDeg(e.look) + 360) % 360).toFixed(0).padStart(3)}° detect ${e.detect.toFixed(2)}${e.sees ? ' SEES' : ''}${e.disabled ? ' disabled' : ''}${e.vigilant ? ' vigilant' : ''}`,
+      `${ch} ${e.id.padEnd(8)} ${e.kind.padEnd(8)} ${e.state.padEnd(11)} (${e.x.toFixed(1)},${e.y.toFixed(1)}) look ${((toDeg(e.look) + 360) % 360).toFixed(0).padStart(3)}° detect ${e.detect.toFixed(2)}${e.friendly ? ' friendly' : ''}${e.sees ? ' SEES' : ''}${e.disabled ? ' disabled' : ''}${e.vigilant ? ' vigilant' : ''}`,
     );
   });
   const p = s.player;
+  for (const o of s.others) put(o.x, o.y, o.who[0]);
   put(p.x, p.y, '@');
   const lines = [];
   let ruler = '    ';

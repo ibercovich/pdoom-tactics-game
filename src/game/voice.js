@@ -5,7 +5,7 @@
 // The recordings are listed in assets/voice/manifest.json (tools/voice.mjs
 // makes them). A line with no recording is shown and not heard.
 
-import { BARKS, line, voiceId } from '../defs/voice.js';
+import { BARKS, BARKS_OF, line, lineId } from '../defs/voice.js';
 
 const now = () => performance.now() / 1000;
 /** Roughly how long a line takes to say, when there is no recording to measure. */
@@ -115,25 +115,26 @@ export class Voice {
    * the occasion's luck ran out, he is saying something that matters at least
    * as much, or he has not been silent long enough for this to be worth it.
    */
-  bark(occasion) {
-    const B = BARKS[occasion];
+  bark(occasion, who = 'eliezer') {
+    const B = (BARKS_OF[who] || BARKS)[occasion];
     if (!B || !this.on) return null;
     if (this.busy) {
       if (B.pri <= this.cur.pri) return null;
     } else if (this.cur && now() - this.cur.end < B.gap) return null;
     if (Math.random() > B.chance) return null;
     let n = Math.floor(Math.random() * B.lines.length);
-    if (B.lines.length > 1 && n === this.lastPick[occasion]) n = (n + 1) % B.lines.length;
-    this.lastPick[occasion] = n;
-    const l = line(B.lines[n]);
+    const slot = `${who}:${occasion}`;
+    if (B.lines.length > 1 && n === this.lastPick[slot]) n = (n + 1) % B.lines.length;
+    this.lastPick[slot] = n;
+    const l = line(B.lines[n], who);
     this.start(l, B.pri);
     return l;
   }
 
   /** Say exactly this, a line the game is already showing: the story, and what the rules make him say. */
-  speak(text, pri = 3) {
+  speak(text, who = 'eliezer', pri = 3) {
     if (!this.on) return false;
     if (this.busy && pri < this.cur.pri) return false;
-    return this.start({ id: voiceId(text), text }, pri);
+    return this.start({ id: lineId(text, who), text }, pri);
   }
 }

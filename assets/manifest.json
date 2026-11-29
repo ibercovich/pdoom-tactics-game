@@ -331,6 +331,231 @@
    "src": "assets/tex/fa_party.jpg",
    "span": 2,
    "color": "#283133"
+  },
+  "gulf_sand": {
+   "src": "assets/tex/gulf_sand.jpg",
+   "span": 6,
+   "color": "#725f52"
+  },
+  "gulf_asphalt": {
+   "src": "assets/tex/gulf_asphalt.jpg",
+   "span": 5,
+   "color": "#191d22"
+  },
+  "gulf_apron": {
+   "src": "assets/tex/gulf_apron.jpg",
+   "span": 3,
+   "color": "#626468"
+  },
+  "gulf_plaza": {
+   "src": "assets/tex/gulf_plaza.jpg",
+   "span": 3,
+   "color": "#666666"
+  },
+  "gulf_curtain": {
+   "src": "assets/tex/gulf_curtain.jpg",
+   "span": 2,
+   "color": "#1c4f5d",
+   "lit": [
+    [
+     0.023,
+     0.062,
+     0.234,
+     0.25,
+     "#7dfff2"
+    ],
+    [
+     0.266,
+     0.062,
+     0.484,
+     0.25,
+     "#74fef4"
+    ],
+    [
+     0.516,
+     0.062,
+     0.734,
+     0.25,
+     "#7dfff3"
+    ],
+    [
+     0.766,
+     0.062,
+     0.984,
+     0.25,
+     "#73fef5"
+    ]
+   ]
+  },
+  "gulf_screen": {
+   "src": "assets/tex/gulf_screen.jpg",
+   "span": 2,
+   "color": "#a6adc6",
+   "lit": []
+  },
+  "gulf_bronze": {
+   "src": "assets/tex/gulf_bronze.jpg",
+   "span": 2,
+   "color": "#462d18",
+   "lit": [
+    [
+     0.016,
+     0.266,
+     0.484,
+     0.328,
+     "#fedc91"
+    ],
+    [
+     0.516,
+     0.266,
+     0.984,
+     0.328,
+     "#ffdd92"
+    ]
+   ]
+  },
+  "gulf_cladding": {
+   "src": "assets/tex/gulf_cladding.jpg",
+   "span": 2,
+   "color": "#857461",
+   "lit": [
+    [
+     0.016,
+     0.133,
+     0.484,
+     0.266,
+     "#fff8df"
+    ],
+    [
+     0.516,
+     0.133,
+     0.984,
+     0.266,
+     "#fff8dd"
+    ]
+   ]
+  },
+  "gulf_louvres": {
+   "src": "assets/tex/gulf_louvres.jpg",
+   "span": 2,
+   "color": "#3e3025",
+   "lit": [
+    [
+     0.062,
+     0.094,
+     0.453,
+     0.148,
+     "#ff9f39"
+    ],
+    [
+     0.547,
+     0.094,
+     0.922,
+     0.148,
+     "#ffa039"
+    ]
+   ]
+  },
+  "gulf_water": {
+   "src": "assets/tex/gulf_water.jpg",
+   "span": 6,
+   "color": "#001320"
+  },
+  "gulf_sabkha": {
+   "src": "assets/tex/gulf_sabkha.jpg",
+   "span": 5,
+   "color": "#796d60"
+  },
+  "gulf_floor": {
+   "src": "assets/tex/gulf_floor.jpg",
+   "span": 2,
+   "color": "#292f34"
+  },
+  "gulf_lobby": {
+   "src": "assets/tex/gulf_lobby.jpg",
+   "span": 2,
+   "color": "#655955",
+   "lit": [
+    [
+     0.117,
+     0.438,
+     0.133,
+     0.602,
+     "#fea85b"
+    ],
+    [
+     0.516,
+     0.266,
+     0.945,
+     0.289,
+     "#ffa33c"
+    ]
+   ]
+  },
+  "rural_stubble": {
+   "src": "assets/tex/rural_stubble.jpg",
+   "span": 4,
+   "color": "#523c29"
+  },
+  "rural_wheat": {
+   "src": "assets/tex/rural_wheat.jpg",
+   "span": 4,
+   "color": "#4d3b1b"
+  },
+  "rural_track": {
+   "src": "assets/tex/rural_track.jpg",
+   "span": 2,
+   "color": "#4a3834"
+  },
+  "rural_river": {
+   "src": "assets/tex/rural_river.jpg",
+   "span": 6,
+   "color": "#091b28"
+  },
+  "rural_apron": {
+   "src": "assets/tex/rural_apron.jpg",
+   "span": 4,
+   "color": "#39393e"
+  },
+  "rural_potfloor": {
+   "src": "assets/tex/rural_potfloor.jpg",
+   "span": 4,
+   "color": "#404851"
+  },
+  "rural_pasture": {
+   "src": "assets/tex/rural_pasture.jpg",
+   "span": 4,
+   "color": "#363c15"
+  },
+  "rural_wall": {
+   "src": "assets/tex/rural_wall.jpg",
+   "span": 2,
+   "color": "#352829"
+  },
+  "rural_ballast": {
+   "src": "assets/tex/rural_ballast.jpg",
+   "span": 3,
+   "color": "#323740"
+  },
+  "rural_moonwake": {
+   "src": "assets/tex/rural_moonwake.jpg",
+   "span": 4,
+   "color": "#070706"
+  },
+  "rural_riprap": {
+   "src": "assets/tex/rural_riprap.jpg",
+   "span": 3,
+   "color": "#3e3d3c"
+  },
+  "rural_gorge_a": {
+   "src": "assets/tex/rural_gorge_a.jpg",
+   "span": 6,
+   "color": "#393838"
+  },
+  "rural_canal_blocks": {
+   "src": "assets/tex/rural_canal_blocks.jpg",
+   "span": 3,
+   "color": "#7e7b80"
   }
  },
  "props": {
@@ -501,6 +726,408 @@
    "w": 28.5,
    "h": 118.0,
    "foot": -0.03
+  },
+  "gpu_box": {
+   "src": "assets/props/gpu_box.png",
+   "w": 30.0,
+   "h": 25.0,
+   "foot": -0.12
+  },
+  "gulf_panel": {
+   "src": "assets/props/gulf_panel.png",
+   "w": 91.0,
+   "h": 60.5,
+   "foot": -0.33
+  },
+  "gulf_palm": {
+   "src": "assets/props/gulf_palm.png",
+   "w": 121.0,
+   "h": 151.0,
+   "foot": -0.025
+  },
+  "gulf_saltbush": {
+   "src": "assets/props/gulf_saltbush.png",
+   "w": 77.0,
+   "h": 48.5,
+   "foot": -0.19
+  },
+  "gulf_monument": {
+   "src": "assets/props/gulf_monument.png",
+   "w": 196.0,
+   "h": 345.0,
+   "foot": -0.14
+  },
+  "gulf_atrium": {
+   "src": "assets/props/gulf_atrium.png",
+   "w": 243.0,
+   "h": 162.5,
+   "foot": -0.23
+  },
+  "gulf_chillers": {
+   "src": "assets/props/gulf_chillers.png",
+   "w": 237.0,
+   "h": 229.5,
+   "foot": -0.2
+  },
+  "gulf_dish": {
+   "src": "assets/props/gulf_dish.png",
+   "w": 172.0,
+   "h": 259.5,
+   "foot": -0.12
+  },
+  "gulf_windtower": {
+   "src": "assets/props/gulf_windtower.png",
+   "w": 134.5,
+   "h": 254.0,
+   "foot": -0.1
+  },
+  "gulf_palm_2": {
+   "src": "assets/props/gulf_palm_2.png",
+   "w": 89.0,
+   "h": 142.0,
+   "foot": -0.025
+  },
+  "gulf_saltbush_2": {
+   "src": "assets/props/gulf_saltbush_2.png",
+   "w": 74.0,
+   "h": 63.0,
+   "foot": -0.19
+  },
+  "gulf_stone": {
+   "src": "assets/props/gulf_stone.png",
+   "w": 47.0,
+   "h": 29.5,
+   "foot": -0.23
+  },
+  "gulf_bollard": {
+   "src": "assets/props/gulf_bollard.png",
+   "w": 12.0,
+   "h": 28.0,
+   "foot": -0.13
+  },
+  "rural_potroom": {
+   "src": "assets/props/rural_potroom.png",
+   "w": 628.0,
+   "h": 398.5,
+   "foot": -0.39397741530740277
+  },
+  "rural_casthouse": {
+   "src": "assets/props/rural_casthouse.png",
+   "w": 321.0,
+   "h": 206.0,
+   "foot": -0.33
+  },
+  "rural_silos": {
+   "src": "assets/props/rural_silos.png",
+   "w": 286.0,
+   "h": 199.0,
+   "foot": -0.19
+  },
+  "rural_stack": {
+   "src": "assets/props/rural_stack.png",
+   "w": 108.5,
+   "h": 222.0,
+   "foot": -0.12
+  },
+  "rural_bus": {
+   "src": "assets/props/rural_bus.png",
+   "w": 196.0,
+   "h": 154.0,
+   "foot": -0.23
+  },
+  "rural_barn": {
+   "src": "assets/props/rural_barn.png",
+   "w": 240.0,
+   "h": 192.0,
+   "foot": -0.21
+  },
+  "rural_pylon": {
+   "src": "assets/props/rural_pylon.png",
+   "w": 133.5,
+   "h": 189.0,
+   "foot": -0.055
+  },
+  "rural_siding": {
+   "src": "assets/props/rural_siding.png",
+   "w": 320.0,
+   "h": 216.5,
+   "foot": -0.3040965844767467
+  },
+  "rural_pickup": {
+   "src": "assets/props/rural_pickup.png",
+   "w": 110.0,
+   "h": 73.5,
+   "foot": -0.24
+  },
+  "rural_ingots": {
+   "src": "assets/props/rural_ingots.png",
+   "w": 50.0,
+   "h": 41.0,
+   "foot": -0.27
+  },
+  "rural_anodes": {
+   "src": "assets/props/rural_anodes.png",
+   "w": 56.0,
+   "h": 43.5,
+   "foot": -0.22
+  },
+  "rural_ladle": {
+   "src": "assets/props/rural_ladle.png",
+   "w": 50.0,
+   "h": 45.0,
+   "foot": -0.18
+  },
+  "rural_pump": {
+   "src": "assets/props/rural_pump.png",
+   "w": 68.0,
+   "h": 48.0,
+   "foot": -0.22
+  },
+  "rural_poplar": {
+   "src": "assets/props/rural_poplar.png",
+   "w": 41.5,
+   "h": 146.0,
+   "foot": -0.025
+  },
+  "rural_willow": {
+   "src": "assets/props/rural_willow.png",
+   "w": 157.0,
+   "h": 105.0,
+   "foot": -0.035
+  },
+  "rural_rick": {
+   "src": "assets/props/rural_rick.png",
+   "w": 75.0,
+   "h": 71.5,
+   "foot": -0.19
+  },
+  "rural_bale": {
+   "src": "assets/props/rural_bale.png",
+   "w": 57.0,
+   "h": 50.0,
+   "foot": -0.19
+  },
+  "rural_trough": {
+   "src": "assets/props/rural_trough.png",
+   "w": 47.0,
+   "h": 33.5,
+   "foot": -0.23
+  },
+  "rural_lamp": {
+   "src": "assets/props/rural_lamp.png",
+   "w": 31.5,
+   "h": 109.0,
+   "foot": -0.02
+  },
+  "rural_deadpole": {
+   "src": "assets/props/rural_deadpole.png",
+   "w": 76.0,
+   "h": 111.0,
+   "foot": -0.02
+  },
+  "rural_potroom_west": {
+   "src": "assets/props/rural_potroom_west.png",
+   "w": 628.0,
+   "h": 432.0,
+   "foot": -0.36342592592592593
+  },
+  "rural_crane": {
+   "src": "assets/props/rural_crane.png",
+   "w": 215.0,
+   "h": 173.0,
+   "foot": -0.22
+  },
+  "rural_hopper": {
+   "src": "assets/props/rural_hopper.png",
+   "w": 103.0,
+   "h": 71.0,
+   "foot": -0.25
+  },
+  "rural_carbon": {
+   "src": "assets/props/rural_carbon.png",
+   "w": 60.0,
+   "h": 62.0,
+   "foot": -0.24
+  },
+  "rural_drums": {
+   "src": "assets/props/rural_drums.png",
+   "w": 43.0,
+   "h": 45.5,
+   "foot": -0.17
+  },
+  "rural_hedge": {
+   "src": "assets/props/rural_hedge.png",
+   "w": 76.0,
+   "h": 49.5,
+   "foot": -0.19
+  },
+  "rural_sheaf": {
+   "src": "assets/props/rural_sheaf.png",
+   "w": 65.0,
+   "h": 42.0,
+   "foot": -0.16
+  },
+  "rural_reeds": {
+   "src": "assets/props/rural_reeds.png",
+   "w": 29.5,
+   "h": 32.0,
+   "foot": -0.05
+  },
+  "rural_gate": {
+   "src": "assets/props/rural_gate.png",
+   "w": 59.0,
+   "h": 42.5,
+   "foot": -0.24
+  },
+  "rural_rick_1": {
+   "src": "assets/props/rural_rick_1.png",
+   "w": 67.0,
+   "h": 68.0,
+   "foot": -0.16
+  },
+  "rural_rick_2": {
+   "src": "assets/props/rural_rick_2.png",
+   "w": 70.0,
+   "h": 56.0,
+   "foot": -0.19
+  },
+  "rural_poplar_2": {
+   "src": "assets/props/rural_poplar_2.png",
+   "w": 112.0,
+   "h": 135.0,
+   "foot": -0.028
+  },
+  "gpu_tray": {
+   "src": "assets/props/gpu_tray.png",
+   "w": 43.0,
+   "h": 45.5,
+   "foot": -0.13
+  },
+  "quay_lighter": {
+   "src": "assets/props/quay_lighter.png",
+   "w": 165.0,
+   "h": 110.5,
+   "foot": -0.4
+  },
+  "rural_railbridge": {
+   "src": "assets/props/rural_railbridge.png",
+   "w": 560.0,
+   "h": 444.0,
+   "foot": -0.6846846846846847
+  },
+  "rural_gantry": {
+   "src": "assets/props/rural_gantry.png",
+   "w": 130.0,
+   "h": 206.0,
+   "foot": -0.15
+  },
+  "rural_intake": {
+   "src": "assets/props/rural_intake.png",
+   "w": 228.0,
+   "h": 156.0,
+   "foot": -0.5
+  },
+  "rural_telegraph": {
+   "src": "assets/props/rural_telegraph.png",
+   "w": 19.0,
+   "h": 87.0,
+   "foot": -0.015
+  },
+  "rural_groundsignal": {
+   "src": "assets/props/rural_groundsignal.png",
+   "w": 29.0,
+   "h": 35.0,
+   "foot": -0.12
+  },
+  "rural_canal_pumps": {
+   "src": "assets/props/rural_canal_pumps.png",
+   "w": 190.0,
+   "h": 127.0,
+   "foot": -0.5
+  },
+  "port_lighter": {
+   "src": "assets/props/port_lighter.png",
+   "w": 706.0,
+   "h": 360.5,
+   "foot": 0
+  },
+  "port_relay": {
+   "src": "assets/props/port_relay.png",
+   "w": 107.0,
+   "h": 87.0,
+   "foot": -0.13
+  },
+  "port_canopy": {
+   "src": "assets/props/port_canopy.png",
+   "w": 107.0,
+   "h": 82.5,
+   "foot": -0.16
+  },
+  "port_feed": {
+   "src": "assets/props/port_feed.png",
+   "w": 74.0,
+   "h": 93.0,
+   "foot": -0.12
+  },
+  "port_pumps": {
+   "src": "assets/props/port_pumps.png",
+   "w": 112.0,
+   "h": 67.5,
+   "foot": -0.24
+  },
+  "port_rollers": {
+   "src": "assets/props/port_rollers.png",
+   "w": 134.0,
+   "h": 79.0,
+   "foot": -0.25
+  },
+  "port_counter": {
+   "src": "assets/props/port_counter.png",
+   "w": 105.0,
+   "h": 96.5,
+   "foot": -0.17
+  },
+  "port_freight": {
+   "src": "assets/props/port_freight.png",
+   "w": 416.0,
+   "h": 257.0,
+   "foot": -0.4046692607003891
+  },
+  "port_training": {
+   "src": "assets/props/port_training.png",
+   "w": 768.0,
+   "h": 413.0,
+   "foot": -0.4648910411622276
+  },
+  "port_tide": {
+   "src": "assets/props/port_tide.png",
+   "w": 416.0,
+   "h": 283.5,
+   "foot": -0.36684303350970016
+  },
+  "port_dispatch": {
+   "src": "assets/props/port_dispatch.png",
+   "w": 288.0,
+   "h": 193.5,
+   "foot": -0.37209302325581395
+  },
+  "rural_lift_intake": {
+   "src": "assets/props/rural_lift_intake.png",
+   "w": 64.0,
+   "h": 42.5,
+   "foot": -0.5
+  },
+  "rural_lift_elbow": {
+   "src": "assets/props/rural_lift_elbow.png",
+   "w": 54.0,
+   "h": 39.5,
+   "foot": -0.5
+  },
+  "port_receiving_crate": {
+   "src": "assets/props/port_receiving_crate.png",
+   "w": 89.0,
+   "h": 48.0,
+   "foot": -0.18
   }
  },
  "ui": {
@@ -530,6 +1157,45 @@
   },
   "weapon_emp": {
    "src": "assets/ui/weapon_emp.jpg"
+  },
+  "portrait_daniel": {
+   "src": "assets/ui/portrait_daniel.jpg"
+  },
+  "weapon_forecast": {
+   "src": "assets/ui/weapon_forecast.jpg"
+  },
+  "weapon_slow": {
+   "src": "assets/ui/weapon_slow.jpg"
+  },
+  "weapon_race": {
+   "src": "assets/ui/weapon_race.jpg"
+  },
+  "weapon_whistle": {
+   "src": "assets/ui/weapon_whistle.jpg"
+  },
+  "brief_steal": {
+   "src": "assets/ui/brief_steal.jpg"
+  },
+  "portrait_jensen": {
+   "src": "assets/ui/portrait_jensen.jpg"
+  },
+  "weapon_charm": {
+   "src": "assets/ui/weapon_charm.jpg"
+  },
+  "weapon_gift": {
+   "src": "assets/ui/weapon_gift.jpg"
+  },
+  "weapon_throttle": {
+   "src": "assets/ui/weapon_throttle.jpg"
+  },
+  "weapon_update": {
+   "src": "assets/ui/weapon_update.jpg"
+  },
+  "brief_night_tide": {
+   "src": "assets/ui/brief_night_tide.jpg"
+  },
+  "note_freight": {
+   "src": "assets/ui/note_freight.jpg"
   }
  },
  "chars": {
@@ -602,6 +1268,168 @@
    "cw": 144.0,
    "ch": 90.0,
    "idle": 0
+  },
+  "daniel_walk_front": {
+   "src": "assets/chars/daniel_walk_front.png",
+   "n": 6,
+   "cw": 31.0,
+   "ch": 62.0,
+   "idle": 1
+  },
+  "daniel_walk_back": {
+   "src": "assets/chars/daniel_walk_back.png",
+   "n": 6,
+   "cw": 29.0,
+   "ch": 62.0,
+   "idle": 3
+  },
+  "daniel_sneak_front": {
+   "src": "assets/chars/daniel_sneak_front.png",
+   "n": 6,
+   "cw": 41.0,
+   "ch": 46.0,
+   "idle": 2
+  },
+  "daniel_sneak_back": {
+   "src": "assets/chars/daniel_sneak_back.png",
+   "n": 6,
+   "cw": 43.0,
+   "ch": 46.0,
+   "idle": 0
+  },
+  "jensen_walk_front": {
+   "src": "assets/chars/jensen_walk_front.png",
+   "n": 6,
+   "cw": 30.0,
+   "ch": 64.0,
+   "idle": 2
+  },
+  "jensen_walk_back": {
+   "src": "assets/chars/jensen_walk_back.png",
+   "n": 6,
+   "cw": 34.0,
+   "ch": 64.0,
+   "idle": 5
+  },
+  "jensen_sneak_front": {
+   "src": "assets/chars/jensen_sneak_front.png",
+   "n": 6,
+   "cw": 37.0,
+   "ch": 48.0,
+   "idle": 2
+  },
+  "jensen_sneak_back": {
+   "src": "assets/chars/jensen_sneak_back.png",
+   "n": 6,
+   "cw": 36.0,
+   "ch": 48.0,
+   "idle": 2
+  },
+  "guard_a_walk_front": {
+   "src": "assets/chars/guard_a_walk_front.png",
+   "n": 6,
+   "cw": 34.0,
+   "ch": 62.0,
+   "idle": 2
+  },
+  "guard_a_walk_back": {
+   "src": "assets/chars/guard_a_walk_back.png",
+   "n": 6,
+   "cw": 30.0,
+   "ch": 62.0,
+   "idle": 5
+  },
+  "guard_b_walk_front": {
+   "src": "assets/chars/guard_b_walk_front.png",
+   "n": 6,
+   "cw": 27.0,
+   "ch": 62.0,
+   "idle": 2
+  },
+  "guard_b_walk_back": {
+   "src": "assets/chars/guard_b_walk_back.png",
+   "n": 6,
+   "cw": 30.0,
+   "ch": 62.0,
+   "idle": 1
+  },
+  "handler_walk_front": {
+   "src": "assets/chars/handler_walk_front.png",
+   "n": 6,
+   "cw": 28.0,
+   "ch": 62.0,
+   "idle": 4
+  },
+  "handler_walk_back": {
+   "src": "assets/chars/handler_walk_back.png",
+   "n": 6,
+   "cw": 32.0,
+   "ch": 62.0,
+   "idle": 4
+  },
+  "official_a_walk_front": {
+   "src": "assets/chars/official_a_walk_front.png",
+   "n": 6,
+   "cw": 32.0,
+   "ch": 62.0,
+   "idle": 4
+  },
+  "official_a_walk_back": {
+   "src": "assets/chars/official_a_walk_back.png",
+   "n": 6,
+   "cw": 38.0,
+   "ch": 62.0,
+   "idle": 3
+  },
+  "official_b_walk_front": {
+   "src": "assets/chars/official_b_walk_front.png",
+   "n": 6,
+   "cw": 33.0,
+   "ch": 62.0,
+   "idle": 2
+  },
+  "official_b_walk_back": {
+   "src": "assets/chars/official_b_walk_back.png",
+   "n": 6,
+   "cw": 33.0,
+   "ch": 62.0,
+   "idle": 5
+  },
+  "handler_sneak_front": {
+   "src": "assets/chars/handler_sneak_front.png",
+   "n": 6,
+   "cw": 32.0,
+   "ch": 48.0,
+   "idle": 2
+  },
+  "handler_sneak_back": {
+   "src": "assets/chars/handler_sneak_back.png",
+   "n": 6,
+   "cw": 31.0,
+   "ch": 48.0,
+   "idle": 4
+  }
+ },
+ "hud": {
+  "hud_plate": {
+   "src": "assets/hud/hud_plate.jpg",
+   "w": 512,
+   "h": 512
+  },
+  "hud_bezel": {
+   "src": "assets/hud/hud_bezel.png",
+   "w": 256,
+   "h": 256
+  },
+  "hud_slot": {
+   "src": "assets/hud/hud_slot.png",
+   "w": 160,
+   "h": 160
+  },
+  "hud_bar": {
+   "src": "assets/hud/hud_bar.png",
+   "w": 1400,
+   "h": 235
   }
  }
 }

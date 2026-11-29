@@ -19,7 +19,7 @@
 
   <div id="topright">
     <div class="panel" id="doom" title="Every alarm raises it">
-      <span class="lbl">p(doom)</span><span id="doom-val">20%</span>
+      <span class="lbl">p(doom)</span><span id="doom-val"></span>
       <div class="bar"><i id="doom-bar"></i></div>
     </div>
     <div class="panel" id="clock">00:00</div>
@@ -39,16 +39,19 @@
   <div id="subtitles"></div>
   <div id="toast"></div>
 
+  <nav id="squad" aria-label="Select character" hidden></nav>
   <div id="bottom">
+    <div id="console">
     <div class="panel" id="hero">
       <div class="portrait"><img id="portrait" alt=""><div id="stance"></div></div>
       <div class="who">
-        <div class="name">ELIEZER</div>
+        <div class="name" id="hero-name">ELIEZER</div>
         <div class="hp" id="hp"></div>
         <div class="state" id="hero-state">standing</div>
       </div>
     </div>
     <div id="skills"></div>
+    </div>
     <div class="panel" id="keys">
       <div><b>click</b> walk · <b>double-click</b> run</div>
       <div><b>right-click</b> a machine: pin its cone · <b>right-drag</b> / <b>arrows</b> camera</div>

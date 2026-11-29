@@ -5,6 +5,8 @@
 // of the middle of a mission is taken.
 
 import { command, step, TICK } from './world.js';
+import { forecast } from './forecast.js';
+import { SKILLS, charOf } from '../defs/units.js';
 import { seeLevel } from './vision.js';
 import { isActive } from './ai.js';
 import { dist } from './util.js';
@@ -20,6 +22,9 @@ export function makeDriver(w) {
     },
     get p() {
       return w.state.player;
+    },
+    select(who) {
+      if (!command(w, { type: 'select', who })) fail(`no playable ${who}`);
     },
     enemy: (id) => w.state.enemies.find((e) => e.id === id) || fail(`no enemy ${id}`),
     device: (id) => w.state.devices.find((d) => d.id === id) || fail(`no device ${id}`),
@@ -86,11 +91,94 @@ export function makeDriver(w) {
     },
     *use(deviceId) {
       const d = g.device(deviceId);
-      const before = d.type === 'door' ? d.open : d.used;
+      const result = () => d.type === 'door' ? d.open : d.look === 'freight' ? d.loads.length : d.used;
+      const before = result();
       if (!g.cmd({ type: 'use', id: deviceId })) fail(`cannot use ${deviceId}`);
       yield* g.idle();
-      if ((d.type === 'door' ? g.device(deviceId).open : g.device(deviceId).used) === before) fail(`${deviceId} was not operated`);
+      if (result() === before) fail(`${deviceId} was not operated`);
     },
+    /** Jensen: talk to a guard, or hand her a box (he walks up to her first); throttle or update a machine in view. */
+    *charm(id) {
+      if (!g.cmd({ type: 'charm', id })) fail(`cannot charm ${id}`);
+      yield* g.until(() => !g.p.intent && !g.p.action, 40, `the chat with ${id}`);
+      if (g.enemy(id).busy !== 'charm' && !(g.p.leashT > 0)) fail(`${id} was not charmed`);
+    },
+    *gift(id) {
+      if (!g.cmd({ type: 'gift', id })) fail(`cannot give ${id} a box`);
+      yield* g.until(() => !g.p.intent && !g.p.action, 40, `handing ${id} the box`);
+      const e = g.enemy(id);
+      if (e.busy !== 'gift' && e.state !== 'leaving' && e.state !== 'off') fail(`${id} did not take the box`);
+    },
+    *throttle(id) {
+      yield* g.until(() => g.p.cd.throttle <= 0, 40, 'the throttle to be ready');
+      if (!g.cmd({ type: 'throttle', id })) fail(`cannot throttle ${id}`);
+    },
+    /** He walks up to it, as for the off switch, and it is friendly from then on. */
+    *update(id) {
+      if (!g.cmd({ type: 'update', id })) fail(`cannot update ${id}`);
+      yield* g.until(() => !g.p.intent && !g.p.action, 40, `the update of ${id}`);
+      if (!g.enemy(id).friendly) fail(`${id} did not take the update`);
+    },
+    /** Daniel: slow the machines; dash to a point; whistle where he stands. */
+    *slow() {
+      yield* g.until(() => g.p.cd.slow <= 0, 60, 'Slowdown to be ready');
+      if (!g.cmd({ type: 'slow' })) fail('cannot slow things down');
+    },
+    *race(x, y) {
+      yield* g.until(() => g.p.cd.race <= 0, 30, 'Race to be ready');
+      if (!g.cmd({ type: 'race', x, y })) fail(`cannot race to ${x},${y}`);
+      yield* g.until(() => !g.p.path, 20, `the dash to ${x},${y}`);
+    },
+    *whistle() {
+      yield* g.until(() => g.p.cd.whistle <= 0, 30, 'the whistle');
+      if (!g.cmd({ type: 'whistle' })) fail('cannot whistle');
+    },
+    /**
+     * Daniel's way of moving: go there by the first of `modes` ('crouch', 'walk',
+     * 'run', 'race', comma-separated) that the forecast says is unseen, waiting
+     * for one if need be. The forecast looks as far ahead as the leg takes plus
+     * `spare` seconds (give it more when he must stand there afterwards, at a
+     * breaker say). Waiting is itself watched: if staying put is about to get
+     * him seen, the script fails and says where. Returns the mode used.
+     */
+    *careful(x, y, modes = 'crouch', spare = 0.6) {
+      const list = modes.split(',');
+      const C = charOf(g.p);
+      const pace = { crouch: C.speed.crouch, walk: C.speed.walk, run: C.speed.run, race: SKILLS.race.speed };
+      let how = null;
+      let n = 0;
+      yield* g.until(() => {
+        if (n++ % 6) return false; // a look every tenth of a second is plenty
+        for (const m of list) {
+          if (m === 'race' && g.p.cd.race > 0) continue;
+          const horizon = Math.min(9, (Math.abs(x - g.p.x) + Math.abs(y - g.p.y)) / pace[m] + spare);
+          const order = m === 'race' ? { type: 'race', x, y } : { type: 'move', x, y, run: m === 'run' };
+          // The copy has to be in the stance the order will be carried out in.
+          const low = g.p.crouch;
+          if (m !== 'race') g.cmd({ type: 'crouch', on: m === 'crouch' });
+          const f = forecast(w, horizon, 0.5, order);
+          // A scripted win takes no chances: not even a glimpse.
+          if (f && f.seenAt === null && f.glimpseAt === null) {
+            how = m;
+            return true;
+          }
+          g.cmd({ type: 'crouch', on: low });
+        }
+        const here = forecast(w, 2.5, 0.5);
+        if (here && here.glimpseAt !== null) fail(`waiting for a way to ${x},${y}, about to be seen by ${here.seenBy}`);
+        return false;
+      }, 120, `a clear way to ${x},${y}`);
+      if (how === 'race') yield* g.race(x, y);
+      else yield* g.go(x, y, how);
+      return how;
+    },
+    /** Is standing here safe for the next `seconds`? */
+    quiet: (seconds = 6) => {
+      const f = forecast(w, seconds, 0.5);
+      return !f || f.glimpseAt === null;
+    },
+    /** What the next few seconds hold if he keeps doing what he is doing (see src/sim/forecast.js). */
+    forecast: (horizon, every, order) => forecast(w, horizon, every, order),
     *clip(x, y) {
       yield* g.until(() => g.p.cd.clip <= 0, 10, 'the paperclip cooldown');
       if (!g.cmd({ type: 'clip', x, y })) fail('cannot throw a paperclip');

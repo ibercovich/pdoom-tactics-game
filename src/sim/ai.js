@@ -2,9 +2,16 @@
 //
 // States: patrol, distracted (turns to look), investigate (walks over to look),
 // alert (sees the player: shoots), hunt (runs to where the player was reported),
-// search, return, looped (stuck reading the datapad), dying (being unplugged),
-// off.
+// search, return, looped (taken up with something: reading the datapad, a
+// guard being talked to or admiring a gift: `busy` says
+// which), dying (being unplugged), leaving (a spy walking off with a GPU), off.
+//
+// A guard (`human` in ENEMY) is a person. She sees and raises the alarm like a
+// machine but carries no weapon: once sure, she follows and keeps calling it in.
+// A guard marked `spy` gives herself away only by what she does: every so often
+// she stops to photograph what she is guarding.
 
+import { squad } from './squad.js';
 import { ENEMY, AI, SKILLS, PLAYER } from '../defs/units.js';
 import { seeLevel } from './vision.js';
 import { findPath, pathLength } from './path.js';
@@ -14,6 +21,15 @@ import { turnToward, deg, dist, rand, clamp, lerp, TAU, angNorm, angDiff } from 
 const CALM = new Set(['patrol', 'distracted', 'return']);
 export const isCalm = (e) => CALM.has(e.state);
 export const isActive = (e) => e.state !== 'off' && e.state !== 'dying';
+/** Its pace just now: a throttled machine moves at a fraction of its speed. */
+const pace = (e, v) => v * (e.throttleT > 0 ? SKILLS.throttle.speed : 1);
+export const isApproach = (it) => it && (it.kind === 'charm' || it.kind === 'gift');
+export const approaching = (p, e) => {
+  const it = p.action || p.intent;
+  return !!(isApproach(it) && it.id === e.id);
+};
+/** Does a sound or a radio call reach it? Not one with its power cut, taken up with something, leaving, or his. */
+const listens = (e) => isActive(e) && !e.disabled && e.state !== 'looped' && e.state !== 'leaving' && !e.friendly;
 /** It has seen the player and is looking that way: there is no walking up to it. */
 export const facingPlayer = (e, p) => e.state === 'alert' && Math.abs(angDiff(e.look, Math.atan2(p.y - e.y, p.x - e.x))) < deg(100);
 export const canPlug = (e, p) => {
@@ -35,6 +51,34 @@ export function setState(e, state) {
 
 export function bark(w, id, text, kind = '') {
   w.events.push({ type: 'bark', id, text, kind });
+}
+
+/**
+ * Can he push this machine a driver update? The rules of the off switch: he walks up and puts a hand on it,
+ * not from the front of one that has seen him, never a camera (out of reach) or a person. An Overseer, which
+ * the off switch takes only while a datapad has it, takes an update only while it is throttled (or reading).
+ */
+export const canUpdate = (e, p) => {
+  const rule = ENEMY[e.kind].plug;
+  if (!isActive(e) || rule === 'never' || e.friendly) return false;
+  if (rule === 'stunned' && e.state !== 'looped' && !(e.throttleT > 0)) return false;
+  return !(p && facingPlayer(e, p));
+};
+
+/**
+ * Updated: friendly for good. It goes on with its rounds (a patrol keeps its place in its route, including
+ * any wait at a waypoint) and from now on reacts to nothing any player's character does.
+ */
+export function makeFriendly(e) {
+  if (e.state !== 'patrol' && e.state !== 'return') setState(e, 'patrol');
+  e.friendly = true;
+  e.busy = '';
+  e.detect = 0;
+  e.sees = e.wasSeeing = e.vigilant = false;
+  e.aimT = e.fireCd = e.alarmCd = e.heard = 0;
+  e.lastT = e.heardT = -99;
+  e.reason = '';
+  e.ref = null;
 }
 
 function investigate(w, e, x, y, reason, ref = null) {
@@ -64,7 +108,7 @@ export function emitNoise(w, x, y, radius, kind, ref = null) {
   w.events.push({ type: 'noise', x, y, r: radius, kind });
   for (const e of s.enemies) {
     const K = ENEMY[e.kind];
-    if (!isActive(e) || K.fixed || e.state === 'looped') continue;
+    if (!listens(e) || K.fixed) continue;
     if (dist(e.x, e.y, x, y) > radius) continue;
     if (kind === 'emp') {
       e.vigilant = true;
@@ -81,6 +125,12 @@ export function emitNoise(w, x, y, radius, kind, ref = null) {
       else if (K.lure === 'look') distract(w, e, x, y, 3.5);
     } else if (kind === 'clank') {
       if (isCalm(e)) investigate(w, e, x, y, 'noise');
+    } else if (kind === 'whistle') {
+      // A whistle is louder than a paperclip and means more: even an Enforcer comes. An Overseer only looks.
+      // Only a calm machine: one already on its way to look at something does not turn for it.
+      if (!isCalm(e)) continue;
+      if (K.lure === 'ignore') distract(w, e, x, y, 3.5);
+      else investigate(w, e, x, y, 'noise');
     } else if (kind === 'steps') {
       if (!isCalm(e)) continue;
       e.heard = s.t - e.heardT < 4 ? e.heard + 1 : 1;
@@ -108,7 +158,7 @@ export function raiseAlarm(w, x, y, src) {
   // Bodies lying where the trouble is are part of it, not a second discovery later.
   for (const b of s.bodies) if (!b.found && (dist(b.x, b.y, x, y) < 7 || dist(b.x, b.y, src.x, src.y) < 7)) b.known = true;
   for (const o of s.enemies) {
-    if (o === src || !isActive(o) || o.state === 'looped' || o.state === 'alert') continue;
+    if (o === src || !listens(o) || o.state === 'alert') continue;
     if (ENEMY[o.kind].fixed) continue;
     if (dist(o.x, o.y, src.x, src.y) > AI.commRadius) continue;
     o.vigilant = true;
@@ -121,7 +171,7 @@ export function raiseAlarm(w, x, y, src) {
   }
 }
 
-function spot(w, e) {
+function spot(w, e, p) {
   const s = w.state;
   // One that was already hunting has its weapon up.
   const hot = e.state === 'hunt' || e.state === 'search';
@@ -132,16 +182,15 @@ function spot(w, e) {
   e.alarmCd = 1.5;
   s.stats.spotted++;
   bark(w, e.id, '!', 'alert');
-  w.events.push({ type: 'spotted', id: e.id });
-  raiseAlarm(w, s.player.x, s.player.y, e);
+  w.events.push({ type: 'spotted', who: p.who, id: e.id });
+  raiseAlarm(w, p.x, p.y, e);
 }
 
-function fire(w, e) {
+function fire(w, e, p) {
   const s = w.state;
-  const p = s.player;
   const K = ENEMY[e.kind];
   e.fireCd = K.fireCd;
-  w.events.push({ type: 'shot', x0: e.x, y0: e.y, x1: p.x, y1: p.y, from: e.id });
+  w.events.push({ type: 'shot', x0: e.x, y0: e.y, x1: p.x, y1: p.y, from: e.id, who: p.who });
   p.hp -= 1;
   p.hurtT = 0.5;
   p.slowT = PLAYER.slowAfterHit;
@@ -150,6 +199,7 @@ function fire(w, e) {
     p.hp = 0;
     s.status = 'lost';
     s.reason = 'shot';
+    s.casualty = p.who;
     w.events.push({ type: 'lost', reason: 'shot' });
   }
 }
@@ -157,8 +207,9 @@ function fire(w, e) {
 function trip(w, e, pad) {
   const s = w.state;
   s.items = s.items.filter((it) => it !== pad);
-  s.player.padOut = false;
-  s.player.cd.pad = SKILLS.pad.cd;
+  const owner = squad(s).find(p => p.who === pad.owner) || s.player;
+  owner.padOut = false;
+  owner.cd.pad = SKILLS.pad.cd;
   setState(e, 'looped');
   e.dur = SKILLS.pad.stun;
   e.detect = 0;
@@ -199,7 +250,7 @@ function patrol(w, e, K, dt) {
     if (e.waitT <= 0) nextWaypoint(e);
     return;
   }
-  const r = moveTo(w, e, wp.x, wp.y, K.speed.patrol, dt);
+  const r = moveTo(w, e, wp.x, wp.y, pace(e, K.speed.patrol), dt);
   if (r === 'moving') face(e, e.moveDir, dt);
   else if (r === 'arrived') {
     if (wp.wait > 0 || route.length < 2) e.waitT = wp.wait > 0 ? wp.wait : 2;
@@ -215,7 +266,7 @@ function search(w, e, K, dt) {
     return;
   }
   if (e.path) {
-    const r = followPath(w, e, K.speed.investigate, dt, true);
+    const r = followPath(w, e, pace(e, K.speed.investigate), dt, true);
     if (r === 1) face(e, e.moveDir, dt);
     else e.waitT = 1.3;
     return;
@@ -236,9 +287,8 @@ function search(w, e, K, dt) {
   e.waitT = 0.8;
 }
 
-function stepCamera(w, e, dt, sees) {
+function stepCamera(w, e, dt, sees, p) {
   const s = w.state;
-  const p = s.player;
   if (e.state === 'alert') {
     if (sees) {
       face(e, Math.atan2(p.y - e.y, p.x - e.x), dt, 140);
@@ -266,20 +316,39 @@ function stepCamera(w, e, dt, sees) {
   e.look = angNorm(e.facing + e.lookOff);
 }
 
-export function stepEnemy(w, e, dt) {
+export function stepEnemy(w, e, dt, team = squad(w.state)) {
   const s = w.state;
-  const p = s.player;
   const K = ENEMY[e.kind];
   if (e.state === 'off' || e.state === 'dying') return;
   e.stateT += dt;
   if (e.fireCd > 0) e.fireCd -= dt;
+  if (e.throttleT > 0) e.throttleT = Math.max(0, e.throttleT - dt);
   if (e.state === 'looped') {
     e.detect = 0;
     e.sees = false;
     e.moving = false;
+    // Somebody being talked to looks at whoever is talking.
+    const talker = team.find(p => p.who === 'jensen');
+    if (e.busy === 'charm' && talker) face(e, Math.atan2(talker.y - e.y, talker.x - e.x), dt);
     if (e.stateT >= e.dur) {
+      e.busy = '';
       setState(e, K.fixed ? 'patrol' : 'return');
       bark(w, e.id, '…', '');
+    }
+    return;
+  }
+  if (e.state === 'leaving') {
+    // A spy with a GPU under her arm: off shift, and not coming back.
+    e.detect = 0;
+    e.sees = false;
+    // She walks off the site (the level says where) and is gone when she gets there. Never longer than half a minute.
+    const r = e.stateT < 1 ? 'moving' : moveTo(w, e, e.leaveX, e.leaveY, K.speed.investigate, dt);
+    if (r === 'moving') face(e, e.moveDir, dt);
+    if (r !== 'moving' || e.stateT > 30) {
+      e.state = 'off';
+      e.gone = true;
+      e.moving = false;
+      w.events.push({ type: 'sfx', name: 'gone', x: e.x, y: e.y });
     }
     return;
   }
@@ -290,14 +359,48 @@ export function stepEnemy(w, e, dt) {
   }
 
   // --- Does it see the player?
-  const d = dist(e.x, e.y, p.x, p.y);
-  let sees = false;
-  if (p.hp > 0) {
-    const lvl = seeLevel(w, e, p.x, p.y);
-    sees = lvl === 2 || (lvl === 1 && !p.crouch);
-    if (sees && p.crouch && w.level.hide[Math.floor(p.y) * w.W + Math.floor(p.x)]) sees = false;
+  // Hold the current visible target, otherwise notice the nearest visible
+  // member. A change of target starts a fresh identification and aim.
+  let p = null;
+  let nearest = Infinity;
+  for (const member of team) {
+    if (member.hp <= 0 || member.leash === e.id) continue;
+    // The handler vouches for an upright, unladen guest, even at the checkpoint.
+    const recognised = e.state === 'alert' && e.target === member.who;
+    if (K.inspector && !recognised && member.handler && !member.crouch && !member.run && !member.cargo) continue;
+    const lvl = seeLevel(w, e, member.x, member.y);
+    if (!lvl || (member.crouch && (lvl === 1 || w.level.hide[Math.floor(member.y) * w.W + Math.floor(member.x)]))) continue;
+    const distance = dist(e.x, e.y, member.x, member.y);
+    if (distance < nearest || member.who === e.target) {
+      p = member;
+      nearest = distance;
+      if (member.who === e.target) break;
+    }
   }
+  const sees = !!p;
+  p ||= team.find(member => member.who === e.target) || team.find(member => approaching(member, e)) || team[0];
+  if (sees && e.target && e.target !== p.who) {
+    e.detect = e.aimT = 0;
+    e.wasSeeing = false;
+    if (e.state === 'alert') setState(e, 'hunt');
+  }
+  if (sees) e.target = p.who;
+  const d = dist(e.x, e.y, p.x, p.y);
   e.sees = sees;
+  const approach = p.action || p.intent;
+  if (K.human && approaching(p, e) && (sees || approach.waitUntil != null)
+      && e.state !== 'alert' && e.state !== 'hunt' && e.state !== 'search') {
+    // Having seen him coming, she holds her place even if his path bends behind cover.
+    approach.waitUntil ??= s.t + SKILLS.charm.approachWait;
+    if (e.state !== 'patrol') setState(e, 'patrol');
+    e.detect = 0;
+    e.wasSeeing = false;
+    e.moving = false;
+    face(e, Math.atan2(p.y - e.y, p.x - e.x), dt);
+    e.lookOff = 0;
+    e.look = e.facing;
+    return;
+  }
   if (sees) {
     e.lastX = p.x;
     e.lastY = p.y;
@@ -310,7 +413,7 @@ export function stepEnemy(w, e, dt) {
       e.detect += dt / T;
       if (e.detect >= 1) {
         e.detect = 1;
-        spot(w, e);
+        spot(w, e, p);
       }
     }
   } else if (e.state !== 'alert' && e.detect > 0) {
@@ -353,12 +456,12 @@ export function stepEnemy(w, e, dt) {
   }
 
   if (K.fixed) {
-    stepCamera(w, e, dt, sees);
+    stepCamera(w, e, dt, sees, p);
     return;
   }
 
   for (const it of s.items) {
-    if (it.type === 'pad' && dist(e.x, e.y, it.x, it.y) < SKILLS.pad.trigger) {
+    if (!e.friendly && it.type === 'pad' && dist(e.x, e.y, it.x, it.y) < SKILLS.pad.trigger) {
       trip(w, e, it);
       return;
     }
@@ -368,6 +471,20 @@ export function stepEnemy(w, e, dt) {
   // thing is gone. (Walking on and happening to look away would let a figure
   // in plain view go unnoticed.)
   const staring = sees && e.detect > 0.12 && e.state !== 'alert';
+  // A spy's tell: now and then, on her rounds, she stops and takes a picture of the place.
+  if (e.spy && e.state === 'patrol' && !staring) {
+    e.snapT -= dt;
+    if (e.snapT <= 0) {
+      e.snapT = 9 + rand(s) * 7;
+      e.snapHold = 1.3;
+      w.events.push({ type: 'snap', id: e.id, x: e.x, y: e.y });
+    }
+  }
+  if (e.snapHold > 0 && e.state === 'patrol' && !staring) {
+    e.snapHold -= dt;
+    e.moving = false;
+    return;
+  }
   if (staring) {
     face(e, Math.atan2(p.y - e.y, p.x - e.x), dt, 220);
     e.moving = false;
@@ -382,7 +499,7 @@ export function stepEnemy(w, e, dt) {
       break;
     case 'investigate':
       if (!e.arrived) {
-        const r = moveTo(w, e, e.tx, e.ty, K.speed.investigate, dt);
+        const r = moveTo(w, e, e.tx, e.ty, pace(e, K.speed.investigate), dt);
         if (r === 'moving') face(e, e.moveDir, dt);
         const close = dist(e.x, e.y, e.tx, e.ty) < (e.reason === 'body' ? 1.3 : 0.45);
         if (r !== 'moving' || close) {
@@ -430,14 +547,26 @@ export function stepEnemy(w, e, dt) {
           raiseAlarm(w, p.x, p.y, e);
           e.alarmCd = 1.5;
         }
-        if (d > K.weaponRange) {
-          moveTo(w, e, p.x, p.y, K.speed.chase, dt);
+        if (K.human) {
+          // No weapon: she comes up to him and stays on him, and the alarm stays up with her.
+          if (K.inspector && p.who === 'jensen' && d <= K.arrestReach) {
+            s.status = 'lost';
+            s.reason = 'arrest';
+            s.casualty = p.who;
+            w.events.push({type:'lost', reason:'arrest', who:p.who});
+          } else if (d > (K.inspector && p.who === 'jensen' ? K.arrestReach : 1.6)) moveTo(w, e, p.x, p.y, pace(e, K.speed.chase), dt);
+          else {
+            e.path = null;
+            e.moving = false;
+          }
+        } else if (d > K.weaponRange) {
+          moveTo(w, e, p.x, p.y, pace(e, K.speed.chase), dt);
           e.aimT = 0;
         } else {
           e.path = null;
           e.moving = false;
           e.aimT += dt;
-          if (e.aimT >= K.aim && e.fireCd <= 0) fire(w, e);
+          if (e.aimT >= K.aim && e.fireCd <= 0) fire(w, e, p);
         }
       } else {
         e.aimT = 0;
@@ -451,7 +580,7 @@ export function stepEnemy(w, e, dt) {
       break;
     case 'hunt': {
       if (s.alarmT < 1) s.alarmT = 1; // the alarm is up for as long as anything is hunting
-      const r = moveTo(w, e, e.tx, e.ty, K.speed.chase, dt);
+      const r = moveTo(w, e, e.tx, e.ty, pace(e, K.speed.chase), dt);
       if (r === 'moving') face(e, e.moveDir, dt, 420);
       if (r !== 'moving' || dist(e.x, e.y, e.tx, e.ty) < 0.6) {
         setState(e, 'search');
@@ -467,7 +596,7 @@ export function stepEnemy(w, e, dt) {
       break;
     case 'return': {
       const t = e.route && e.route.length ? e.route[e.routeI] : { x: e.homeX, y: e.homeY };
-      const r = moveTo(w, e, t.x, t.y, K.speed.patrol * 1.15, dt);
+      const r = moveTo(w, e, t.x, t.y, pace(e, K.speed.patrol * 1.15), dt);
       if (r === 'moving') face(e, e.moveDir, dt);
       else setState(e, 'patrol');
       break;

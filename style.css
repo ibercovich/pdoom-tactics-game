@@ -47,7 +47,7 @@ button { font: inherit; color: inherit; }
 #doom .lbl { color: var(--dim); font-size: 10px; letter-spacing: 0.14em; margin-right: 8px; }
 #doom-val { font-weight: 700; color: var(--amber); }
 #doom .bar { height: 3px; background: rgba(255, 255, 255, 0.1); margin-top: 4px; }
-#doom .bar i { display: block; height: 100%; width: 20%; background: linear-gradient(90deg, var(--amber), var(--red)); transition: width 0.4s; }
+#doom .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), var(--red)); transition: width 0.4s; }
 #clock { padding: 6px 12px; display: flex; align-items: center; font-weight: 700; letter-spacing: 0.08em; }
 .btns { display: flex; gap: 4px; }
 .btns button {
@@ -71,7 +71,8 @@ button { font: inherit; color: inherit; }
 }
 #subtitles .line.hint { border-left-color: var(--amber); color: #f3e3c0; }
 #subtitles .line.hint::before { content: "HOW  "; color: var(--amber); font-size: 10px; letter-spacing: 0.14em; }
-#subtitles .line.eliezer::before { content: "ELIEZER  "; color: var(--cyan); font-size: 10px; letter-spacing: 0.14em; }
+#subtitles .line.hint[data-about]::before { content: "HOW · " attr(data-about) "  "; }
+#subtitles .line.eliezer::before { content: attr(data-who) "  "; color: var(--cyan); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
 #subtitles .line.out { opacity: 0; transition: opacity 0.6s; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
@@ -87,7 +88,7 @@ button { font: inherit; color: inherit; }
 #hero.crouch #stance { background: var(--green); }
 #hero.carry #stance { background: var(--amber); }
 #hero.hurt .portrait { box-shadow: inset 0 0 0 2px var(--red); }
-.who .name { font-weight: 700; letter-spacing: 0.2em; color: var(--cyan); }
+.who .name { font-weight: 700; letter-spacing: 0.2em; color: var(--cyan); text-transform: uppercase; }
 .hp { display: flex; gap: 4px; margin: 6px 0; }
 .hp i { width: 20px; height: 7px; background: var(--green); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
 .hp i.lost { background: rgba(255, 255, 255, 0.12); }
@@ -131,6 +132,7 @@ button { font: inherit; color: inherit; }
 .sheet .src { color: var(--mag); letter-spacing: 0.18em; font-size: 11px; text-transform: uppercase; margin-bottom: 14px; }
 .sheet p { margin: 0 0 10px; color: #c5d6e8; font-size: 13.5px; line-height: 1.6; }
 .sheet .art { width: 100%; aspect-ratio: 3 / 1.25; max-height: 25vh; object-fit: cover; border: 1px solid var(--line); margin-bottom: 16px; display: block; }
+.sheet .art[src$="/brief_steal.jpg"] { object-position: 50% 28%; }
 .sheet .row { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; align-items: center; }
 .btn {
   background: rgba(40, 224, 255, 0.1); border: 1px solid var(--cyan); color: var(--cyan); padding: 9px 20px; letter-spacing: 0.16em; cursor: pointer;
@@ -141,28 +143,96 @@ button { font: inherit; color: inherit; }
 .btn.alt:hover { color: var(--cyan); border-color: var(--cyan); }
 .tagline { color: var(--dim); letter-spacing: 0.08em; margin: 6px 0 20px; }
 
-.title-wrap { position: absolute; left: 6vw; top: 8vh; width: min(560px, 88vw); }
-.title-wrap h1 { font-size: 46px; margin: 0; letter-spacing: 0.1em; color: #eaf7ff; text-shadow: 0 0 26px rgba(40, 224, 255, 0.7), 0 2px 0 #000; }
-.title-wrap h1 span { color: var(--mag); }
-.title-wrap h1.logo { margin: -14px 0 2px -22px; line-height: 0; text-shadow: none; }
-.title-wrap h1.logo img { width: min(440px, 76vw); height: auto; display: block; }
 #loading .box img { width: 280px; height: auto; display: block; margin: 0 auto 6px; }
-.missions { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; max-height: 52vh; overflow: auto; padding-right: 6px; }
-.mission-card {
-  text-align: left; background: rgba(5, 9, 14, 0.84); border: 1px solid var(--line); padding: 10px 14px; cursor: pointer; color: var(--ink);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); display: block; width: 100%;
+/* ---- The landing page: navigation, the way in, the trailer, the missions, the small print. ---- */
+#screen.title.on { display: block; overflow-y: auto; overflow-x: hidden; }
+.title-page { min-height: 100%; max-width: 1480px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 76px); display: flex; flex-direction: column; }
+.title-nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 0 0; }
+.title-nav .mark { width: 30px; height: 30px; opacity: 0.9; }
+.title-nav nav { display: flex; gap: 6px; }
+.navlink {
+  background: none; border: 1px solid transparent; color: #a9bccf; padding: 7px 14px; letter-spacing: 0.18em; font-size: 11px; font-weight: 700;
+  text-transform: uppercase; text-decoration: none; cursor: pointer;
 }
-.mission-card:hover { border-color: var(--cyan); background: rgba(10, 30, 40, 0.9); }
-.mission-card .n { color: var(--dim); font-size: 10px; letter-spacing: 0.16em; }
-.mission-card .t { color: var(--cyan); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 14px; }
-.mission-card .s { color: var(--mag); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
-.mission-card .b { color: #a9bccf; font-size: 11.5px; margin-top: 3px; }
-.mission-card .done { float: right; color: var(--green); font-size: 10px; letter-spacing: 0.14em; }
-.mission-card.locked { cursor: default; opacity: 0.5; }
-.mission-card.locked:hover { border-color: var(--line); background: rgba(5, 9, 14, 0.84); }
-.mission-card.locked .t { color: var(--dim); }
-.foot { position: absolute; left: 6vw; bottom: 4vh; color: var(--dim); font-size: 10.5px; max-width: 620px; text-shadow: 0 1px 3px #000; }
+.navlink:hover, .navlink:focus-visible { color: var(--cyan); border-color: var(--line); background: rgba(5, 9, 14, 0.6); outline: none; }
+
+.title-main { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); gap: clamp(24px, 4.5vw, 72px); align-items: center; padding: clamp(10px, 2.6vh, 36px) 0 clamp(14px, 3vh, 34px); }
+.title-wrap h1 { margin: 0; }
+.title-wrap h1.logo { margin: 0 0 6px -22px; line-height: 0; }
+.title-wrap h1.logo img { width: min(470px, 82vw); height: auto; display: block; filter: drop-shadow(0 0 28px rgba(40, 224, 255, 0.18)); }
+.title-wrap .tagline { color: #eaf7ff; font-size: 16px; letter-spacing: 0.06em; margin: 4px 0 10px; text-shadow: 0 1px 6px #000; }
+.title-wrap .pitch { color: #a9bccf; font-size: 13px; line-height: 1.65; max-width: 54ch; margin: 0 0 22px; text-shadow: 0 1px 4px #000; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn.big { padding: 13px 26px; font-size: 13px; }
+.cta .btn:first-child { background: var(--cyan); color: #04121a; box-shadow: 0 0 26px rgba(40, 224, 255, 0.35); }
+.cta .btn:first-child:hover { background: #7cecff; }
+.cta .btn.alt { background: rgba(5, 9, 14, 0.55); color: var(--ink); }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 20px; color: var(--dim); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; }
+.facts span::before { content: "· "; color: var(--mag); }
+
+.trailer-tile {
+  position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 1px solid var(--line); background: #04060a; cursor: pointer; overflow: hidden;
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
+}
+.trailer-tile img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.86; transition: opacity 0.2s, transform 0.5s; }
+.trailer-tile:hover img, .trailer-tile:focus-visible img { opacity: 1; transform: scale(1.025); }
+.trailer-tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 6, 10, 0) 55%, rgba(4, 6, 10, 0.8) 100%); pointer-events: none; }
+.trailer-tile .play {
+  position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; border: 2px solid var(--cyan);
+  background: rgba(4, 12, 18, 0.72); box-shadow: 0 0 30px rgba(40, 224, 255, 0.45); z-index: 1; transition: transform 0.2s, background 0.2s;
+}
+.trailer-tile .play::after { content: ""; position: absolute; left: 29px; top: 22px; border-style: solid; border-width: 15px 0 15px 24px; border-color: transparent transparent transparent var(--cyan); }
+.trailer-tile:hover .play { transform: scale(1.08); background: rgba(10, 40, 52, 0.85); }
+.trailer-tile .cap { position: absolute; left: 16px; bottom: 12px; z-index: 1; color: #eaf7ff; font-size: 11px; font-weight: 700; letter-spacing: 0.2em; }
+
+.missions-band { padding-bottom: 10px; }
+.band-head { display: flex; align-items: center; gap: 14px; color: var(--mag); font-size: 11px; font-weight: 700; letter-spacing: 0.24em; margin-bottom: 12px; }
+.band-head i { flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), rgba(40, 224, 255, 0)); }
+.missions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.mission { display: flex; flex-direction: column; min-width: 0; }
+.mission-card {
+  text-align: left; background: rgba(5, 9, 14, 0.9); border: 1px solid var(--line); padding: 0; cursor: pointer; color: var(--ink);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); display: flex; flex-direction: column; width: 100%; flex: 1;
+  transition: border-color 0.15s, transform 0.15s, background 0.15s;
+}
+.mission-card:hover, .mission-card:focus-visible { border-color: var(--cyan); background: rgba(8, 24, 32, 0.96); transform: translateY(-3px); outline: none; }
+.mission-card .art { position: relative; width: 100%; aspect-ratio: 16 / 7; background: #0a1118 center 35% / cover no-repeat; border-bottom: 1px solid var(--line); }
+.mission-card .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 9, 14, 0) 45%, rgba(5, 9, 14, 0.85) 100%); }
+.mission-card .crew { position: absolute; left: 12px; bottom: -16px; display: flex; gap: 4px; z-index: 1; }
+.mission-card .who { width: 40px; height: 40px; object-fit: cover; border: 1px solid var(--cyan); background: #04060a; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
+.mission-card .done { position: absolute; right: 16px; top: 8px; z-index: 1; color: var(--green); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-shadow: 0 1px 4px #000; }
+.mission-card .body { padding: 12px 14px 13px; display: block; }
+.mission-card .who + * { }
+.mission-card .n { color: var(--dim); font-size: 10px; letter-spacing: 0.16em; min-height: 15px; }
+.mission-card .t { color: var(--cyan); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 14px; margin-top: 8px; line-height: 1.3; }
+.mission-card .s { color: var(--mag); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 2px; }
+.mission-card .b { color: #a9bccf; font-size: 11.5px; margin-top: 6px; line-height: 1.5; }
+.mission .watch { align-self: flex-start; margin-top: 6px; color: var(--dim); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; }
+.mission .watch:hover { color: var(--cyan); }
+.soon { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; color: var(--dim); font-size: 10.5px; }
+.soon b { color: var(--dim); letter-spacing: 0.2em; font-size: 10px; margin-right: 6px; }
+.soon span { border: 1px dashed rgba(127, 147, 168, 0.4); padding: 3px 9px; letter-spacing: 0.06em; }
+.foot { padding: 18px 0 22px; color: var(--dim); font-size: 10.5px; text-shadow: 0 1px 3px #000; }
 .foot a { color: var(--cyan); }
+
+.overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(2, 4, 8, 0.86); backdrop-filter: blur(4px); padding: 3vh 4vw; }
+.overlay[hidden] { display: none; }
+.player { width: min(1180px, 100%); }
+.player video { width: 100%; max-height: 80vh; aspect-ratio: 16 / 9; display: block; background: #000; border: 1px solid var(--line); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7); }
+.player .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; }
+.player .note { color: var(--dim); font-size: 11px; }
+.sheet.about { width: min(640px, 94vw); }
+.sheet.about a { color: var(--cyan); }
+.sheet.about .small { color: var(--dim); font-size: 11.5px; }
+.sheet.about .btn { text-transform: none; letter-spacing: 0.06em; }
+
+@media (max-width: 900px) {
+  .title-main { grid-template-columns: 1fr; }
+  .title-wrap h1.logo { margin-left: -12px; }
+  .title-nav nav { gap: 0; }
+  .navlink { padding: 7px 8px; letter-spacing: 0.1em; }
+}
 
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
 .stats div { border: 1px solid var(--line); padding: 8px 10px; }
@@ -233,7 +303,7 @@ button { font: inherit; color: inherit; }
 .note-advice { margin: 12px 0 0; color: var(--green); font-size: 13px; }
 .note-advice::before { content: "▸ "; }
 .note-foot { position: absolute; left: 26px; right: 26px; bottom: 16px; display: flex; align-items: center; justify-content: space-between; color: var(--dim); font-size: 10.5px; letter-spacing: 0.08em; }
-#note.panel .note-panel { display: grid; grid-template-columns: 190px 1fr; gap: 14px; width: min(1120px, 96vw); max-height: 94vh; }
+
 .note-list { display: flex; flex-direction: column; gap: 5px; background: rgba(5, 9, 14, 0.96); border: 1px solid var(--line); padding: 14px; align-self: start; }
 .note-list .note-sub:first-child { margin-top: 0; }
 .note-list button:not(.btn) { text-align: left; background: #0d141c; border: 1px solid #1c2833; color: var(--ink); font: inherit; font-size: 12px; padding: 6px 9px; cursor: pointer; letter-spacing: 0.06em; }
@@ -241,7 +311,6 @@ button { font: inherit; color: inherit; }
 .note-list button.on { border-color: var(--amber); color: var(--amber); }
 .note-list button:disabled { color: #40505f; cursor: default; }
 .note-list .btn { margin-top: 12px; }
-#note.panel .note-box { width: auto; padding-bottom: 24px; }
 .skill.locked { display: none; }
 .kit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0 16px; font-size: 12px; color: #c5d6e8; }
 .kit b { font-size: 9.5px; letter-spacing: 0.2em; color: var(--dim); font-weight: 400; }
@@ -323,3 +392,219 @@ body.editor canvas#view { left: 232px; top: 42px; width: calc(100vw - 232px - 32
 #problems .ok { color: var(--green); }
 #ed-new { position: fixed; inset: 0; background: rgba(2, 4, 8, 0.75); z-index: 30; display: flex; align-items: center; justify-content: center; }
 #ed-new[hidden] { display: none; }
+
+#squad { position:absolute; bottom:100px; left:16px; display:flex; gap:4px; pointer-events:auto }
+#squad[hidden] { display:none }
+#squad button { position:relative; padding:0; width:48px; height:48px; overflow:hidden; background:#18232b; border:1px solid #55646d; cursor:pointer }
+#squad img { width:100%; height:100%; object-fit:cover }
+#squad kbd { position:absolute; bottom:0; left:0; padding:1px 4px; background:#121923; color:white }
+#squad button[aria-pressed=true] { outline:2px solid var(--cyan) }
+#squad button[data-mood=noticed] { border-color: var(--amber); box-shadow: 0 0 0 2px var(--amber), 0 0 14px rgba(255,176,32,0.7); animation: squadwarn 0.8s ease-in-out infinite alternate; }
+#squad button[data-mood=spotted] { border-color: var(--red); box-shadow: 0 0 0 2px var(--red), 0 0 16px rgba(255,69,69,0.8); }
+@keyframes squadwarn { from { filter: none; } to { filter: brightness(1.5); } }
+
+.sheet.squad-brief { width: min(1090px, 94vw); }
+.squad-brief .kit { display: grid; gap: 5px; }
+@media (min-width: 850px) {
+  .sheet.squad-brief .art { float: right; width: 41%; aspect-ratio: 1; max-height: none; margin: 0 0 12px 24px; }
+}
+@media (max-width: 849px) {
+  .sheet.squad-brief .art { object-position: 50% 30%; }
+}
+
+/* ===================================================================== FIELD-KIT HUD
+   One look for everything laid over the game (the user, 2026-11-29: "a high quality hud art that overlays on top
+   and contains the various menus ... on theme"): the rebels' field kit. Painted gunmetal plate (assets/hud,
+   from tools/assets.py), bevelled edges, a bolt in each corner, cyan bracket corners, amber for warnings, and
+   painted frames round the portrait, every skill and every squad face. These rules come last and win. */
+:root {
+  --plate: url(assets/hud/hud_plate.jpg);
+  --metal-hi: rgba(255, 255, 255, 0.10);
+  --metal-lo: rgba(0, 0, 0, 0.72);
+  --bolt: radial-gradient(circle, #9aa5ae 0 1.1px, #3a434b 1.6px 2.3px, rgba(0, 0, 0, 0.6) 2.7px, transparent 3.2px);
+}
+/* The plate every panel is cut from. */
+.panel, .sheet, #inspect, .note-window, #subtitles .line, .skill .tip, #squad button, .btns button, .btn, .note-list button:not(.btn) {
+  background-color: #11161b;
+}
+.panel, .sheet, #inspect, .note-window {
+  position: relative;
+  clip-path: none;
+  border: 1px solid #04070a;
+  border-radius: 3px;
+  background-image:
+    var(--bolt), var(--bolt), var(--bolt), var(--bolt),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(0, 0, 0, 0.28)),
+    var(--plate);
+  background-size: 8px 8px, 8px 8px, 8px 8px, 8px 8px, 100% 100%, 256px 256px;
+  background-position: 3px 3px, calc(100% - 3px) 3px, 3px calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), 0 0, 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  box-shadow:
+    inset 0 1px 0 var(--metal-hi), inset 1px 0 0 rgba(255, 255, 255, 0.05),
+    inset 0 -1px 0 var(--metal-lo), inset -1px 0 0 var(--metal-lo),
+    inset 0 0 0 2px rgba(0, 0, 0, 0.35), inset 0 0 0 3px rgba(40, 224, 255, 0.07),
+    0 10px 26px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.6);
+  backdrop-filter: none;
+}
+/* Cyan bracket corners, top left and bottom right. */
+.panel::before, .panel::after, .sheet::before, .sheet::after, .note-window::before, .note-window::after, #inspect::before, #inspect::after {
+  content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; opacity: 0.75;
+}
+.panel::before, .sheet::before, .note-window::before, #inspect::before { left: -1px; top: -1px; border-left: 2px solid var(--cyan); border-top: 2px solid var(--cyan); border-top-left-radius: 3px; }
+.panel::after, .sheet::after, .note-window::after, #inspect::after { right: -1px; bottom: -1px; border-right: 2px solid var(--cyan); border-bottom: 2px solid var(--cyan); border-bottom-right-radius: 3px; }
+
+/* Keys and buttons: raised metal, with a status light that comes on with the thing it switches. */
+.btns button, .btn {
+  background-image: linear-gradient(180deg, #2b343b, #14191e 60%, #0f1317);
+  border: 1px solid #04070a; border-radius: 2px; color: #a9bccf;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 0 #000;
+}
+.btns { gap: 5px; }
+.btns button { position: relative; padding: 0 10px 0 18px; font-weight: 700; }
+.btns button::before {
+  content: ""; position: absolute; left: 7px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%;
+  background: #2a3238; box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8);
+}
+.btns button.on::before { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+.btns button:hover, .btn:hover { color: var(--cyan); background-image: linear-gradient(180deg, #33404a, #18202a 60%, #12181e); }
+.btns button.on { color: var(--cyan); border-color: #04070a; }
+.btn { color: var(--cyan); }
+.btn.alt { color: #8a9cad; background-image: linear-gradient(180deg, #232b31, #12171b 60%, #0e1216); border-color: #04070a; }
+.btn:active, .btns button:active { box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7); transform: translateY(1px); }
+
+/* Top of the screen: what to do, top left; how bad it is, top right. */
+#objectives { padding: 12px 16px 12px 18px; border-left: 3px solid rgba(40, 224, 255, 0.55); }
+#objectives .mission { border-bottom: 1px solid rgba(40, 224, 255, 0.18); padding-bottom: 7px; margin-bottom: 8px; }
+#doom, #clock { border-top: 2px solid rgba(255, 176, 32, 0.6); }
+#doom .bar { height: 5px; border-radius: 1px; background: #070a0d; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9); }
+#clock { font-variant-numeric: tabular-nums; color: #eaf7ff; text-shadow: 0 0 8px rgba(40, 224, 255, 0.35); }
+#alarm {
+  border: none; color: #fff; text-shadow: 0 1px 0 #000;
+  background: repeating-linear-gradient(-45deg, rgba(200, 30, 30, 0.92) 0 14px, rgba(30, 6, 6, 0.92) 14px 28px);
+  box-shadow: 0 0 0 1px #04070a, 0 0 24px rgba(255, 60, 60, 0.6);
+}
+#toast { color: var(--green); background: rgba(8, 14, 18, 0.88); padding: 5px 14px; border: 1px solid #04070a; border-radius: 2px; box-shadow: 0 0 0 1px rgba(61, 255, 180, 0.25); }
+
+/* Bottom left: the field console, one plate with the portrait and the four skills, the console strip along its top. */
+#console {
+  position: relative; display: flex; align-items: flex-end; gap: 10px; padding: 14px 14px 12px; pointer-events: auto;
+  border: 1px solid #04070a; border-radius: 4px;
+  background-image: var(--bolt), var(--bolt), linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.32)), var(--plate);
+  background-size: 8px 8px, 8px 8px, 100% 100%, 256px 256px;
+  background-position: 3px calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), 0 0, 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  box-shadow: inset 0 -1px 0 var(--metal-lo), inset 0 0 0 2px rgba(0, 0, 0, 0.35), 0 10px 26px rgba(0, 0, 0, 0.6);
+}
+#console::before {
+  content: ""; position: absolute; left: -6px; right: -6px; top: -16px; height: 26px; pointer-events: none;
+  background: url(assets/hud/hud_bar.png) center / 100% 100% no-repeat; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+}
+#console #hero { background: none; border: none; box-shadow: none; padding: 6px 10px 2px 6px; }
+#console #hero::before, #console #hero::after { display: none; }
+.portrait { overflow: visible; border: none; background: #070b0f; margin: 12px; }
+.portrait img { border-radius: 1px; }
+.portrait::after {
+  content: ""; position: absolute; inset: -20px; pointer-events: none;
+  background: url(assets/hud/hud_bezel.png) center / 100% 100% no-repeat; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+}
+.portrait:hover::after { filter: drop-shadow(0 0 6px rgba(40, 224, 255, 0.55)); }
+#stance { z-index: 1; }
+.who .name { text-shadow: 0 0 10px rgba(40, 224, 255, 0.4), 0 1px 0 #000; }
+.hp i { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 6px rgba(61, 255, 180, 0.35); }
+.hp i.lost { box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8); background: #0a0f13; }
+
+#skills { gap: 14px; padding: 0 6px 2px; }
+.skill {
+  clip-path: none; border: none; border-radius: 2px; overflow: visible; margin: 7px;
+  background: radial-gradient(ellipse at 50% 35%, #16212a, #080c10 75%);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.8);
+}
+.skill::after {
+  content: ""; position: absolute; inset: -7px; pointer-events: none;
+  background: url(assets/hud/hud_slot.png) center / 100% 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7));
+}
+.skill:hover { box-shadow: inset 0 0 14px rgba(40, 224, 255, 0.35); }
+.skill.active { background: radial-gradient(ellipse at 50% 35%, #3a2a08, #120c02 75%); box-shadow: inset 0 0 16px rgba(255, 176, 32, 0.45); }
+.skill.on { box-shadow: inset 0 0 16px rgba(61, 255, 180, 0.4); }
+.skill .key { left: 3px; top: 1px; z-index: 1; text-shadow: 0 1px 0 #000; }
+.skill .count { z-index: 1; }
+.skill .cd { z-index: 0; }
+.skill .tip { border: 1px solid #04070a; border-left: 3px solid var(--cyan); background-image: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(0,0,0,0.25)), var(--plate); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6); z-index: 6; }
+
+/* The squad: a face for each man, in his own socket, lighting up as he is noticed. */
+#squad { bottom: 176px; left: 22px; gap: 12px; padding: 7px; }
+#squad button { overflow: visible; border: none; border-radius: 2px; background: #070b0f; }
+#squad button::after {
+  content: ""; position: absolute; inset: -5px; pointer-events: none;
+  background: url(assets/hud/hud_slot.png) center / 100% 100% no-repeat;
+}
+#squad img { border-radius: 1px; }
+#squad kbd { z-index: 1; background: rgba(4, 7, 10, 0.85); color: var(--amber); font-size: 10px; }
+#squad button[aria-pressed=true] { outline: none; box-shadow: 0 0 0 2px var(--cyan), 0 0 14px rgba(40, 224, 255, 0.6); }
+
+/* What is said, and how-to hints: a strip of plate with the speaker on a tab. */
+#subtitles .line {
+  border: 1px solid #04070a; border-left: 3px solid var(--cyan); border-radius: 2px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.3)), var(--plate);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), inset 0 1px 0 var(--metal-hi);
+  padding: 8px 16px;
+}
+#subtitles .line.hint { border-left-color: var(--amber); }
+#subtitles { bottom: 200px; }
+
+/* The help strip, the machine-inspect card. */
+#keys { border-top: 2px solid rgba(40, 224, 255, 0.35); }
+
+/* Briefing, pause, results: the same plate, a cyan rule under the title. */
+.sheet { padding: 26px 30px; }
+.sheet h1, .sheet h2 { text-shadow: 0 0 14px rgba(40, 224, 255, 0.35), 0 1px 0 #000; }
+.sheet .src { border-bottom: 1px solid rgba(40, 224, 255, 0.18); padding-bottom: 10px; }
+.sheet .art { border: 1px solid #04070a; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.6); }
+
+/* ------------------------------------------------ the Field Notes window: one size, in the middle, always */
+#note { background: rgba(2, 4, 8, 0.6); }
+#note.on:not(.panel) { background: rgba(2, 4, 8, 0.6); }
+.note-window {
+  width: min(1180px, 96vw); height: min(780px, 92vh);
+  display: grid; grid-template-columns: 230px 1fr; grid-template-rows: auto 1fr auto;
+  grid-template-areas: "head head" "list detail" "foot foot";
+}
+.nw-head {
+  grid-area: head; display: flex; align-items: baseline; gap: 14px; padding: 12px 20px 10px;
+  border-bottom: 1px solid rgba(40, 224, 255, 0.2);
+  background: linear-gradient(180deg, rgba(40, 224, 255, 0.08), transparent);
+}
+.nw-title { color: var(--cyan); font-weight: 700; letter-spacing: 0.3em; font-size: 14px; text-shadow: 0 0 10px rgba(40, 224, 255, 0.45); }
+.nw-sub { color: var(--amber); font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; }
+.note-window .note-list {
+  grid-area: list; overflow-y: auto; padding: 14px 12px 14px 16px; border-right: 1px solid rgba(40, 224, 255, 0.14);
+  background: rgba(0, 0, 0, 0.22); border-top: none; border-bottom: none; border-left: none; align-self: stretch;
+}
+.note-list button:not(.btn) {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  background-image: linear-gradient(180deg, #1b232a, #10151a); border: 1px solid #04070a; border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.note-list button.on { box-shadow: inset 0 0 0 1px var(--amber), inset 3px 0 0 var(--amber); color: var(--amber); }
+.note-list .new { font-style: normal; font-size: 8.5px; letter-spacing: 0.16em; color: #04060a; background: var(--amber); padding: 1px 5px; border-radius: 1px; }
+.note-list button.read .new { background: #6b5a30; color: #e8d7ad; }
+.note-window .note-detail { grid-area: detail; overflow-y: auto; padding: 4px 4px 4px 0; }
+.note-window .note-box {
+  width: auto; max-height: none; overflow: visible; clip-path: none; border: none; background: none; box-shadow: none;
+  padding: 18px 24px 22px; grid-template-columns: 300px 1fr;
+}
+.nw-foot {
+  grid-area: foot; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px 12px 20px;
+  border-top: 1px solid rgba(40, 224, 255, 0.16); color: var(--dim); font-size: 10.5px; letter-spacing: 0.08em;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.3), transparent);
+}
+.nw-btns { display: flex; gap: 8px; }
+@media (max-width: 860px) {
+  .note-window { grid-template-columns: 1fr; grid-template-rows: auto 150px 1fr auto; grid-template-areas: "head" "list" "detail" "foot"; }
+  .note-window .note-list { border-right: none; border-bottom: 1px solid rgba(40, 224, 255, 0.14); }
+  .note-window .note-box { grid-template-columns: 1fr; }
+}
+/* The title page's mission cards, cut from the same plate. */
+.mission-card { background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.3)), var(--plate); background-size: 100% 100%, 256px 256px; box-shadow: inset 0 1px 0 var(--metal-hi), 0 8px 20px rgba(0, 0, 0, 0.5); }
+.mission-card:hover, .mission-card:focus-visible { background-image: linear-gradient(180deg, rgba(40, 224, 255, 0.07), rgba(0, 0, 0, 0.3)), var(--plate); }

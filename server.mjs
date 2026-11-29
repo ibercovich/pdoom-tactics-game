@@ -9,7 +9,7 @@
 
 import { createServer } from 'node:http';
 import { readFile, writeFile, stat, readdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, createReadStream } from 'node:fs';
 import { resolve, join, extname, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateLevel, serializeLevel, normalizeLevel } from './src/sim/level.js';
@@ -22,6 +22,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.md': 'text/plain; charset=utf-8',
+  '.mp3': 'audio/mpeg', '.mp4': 'video/mp4',
 };
 
 async function writeIndex() {
@@ -33,7 +34,8 @@ async function writeIndex() {
   const levels = [];
   for (const id of ids) {
     const j = JSON.parse(await readFile(join(root, 'levels', `${id}.json`), 'utf8'));
-    levels.push({ id, title: j.title, source: j.source, blurb: j.blurb });
+    const who = (j.entities.find((e) => e.type === 'player') || {}).who;
+    levels.push({ id, title: j.title, source: j.source, blurb: j.blurb, ...(who && who !== 'eliezer' ? { who } : {}), ...(j.art ? { art: j.art } : {}) });
   }
   await writeFile(file, JSON.stringify({ levels, upcoming: prev.upcoming || [] }, null, 2) + '\n');
 }
@@ -73,7 +75,24 @@ const server = createServer(async (req, res) => {
     if (file !== root && !file.startsWith(root + sep)) return send(res, 403, 'forbidden');
     const st = await stat(file).catch(() => null);
     if (!st || !st.isFile()) return send(res, 404, 'not found');
-    send(res, 200, await readFile(file), TYPES[extname(file)] || 'application/octet-stream');
+    const type = TYPES[extname(file)] || 'application/octet-stream';
+    // A video is asked for in pieces (and some browsers will not play one served any other way).
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (range && (range[1] || range[2])) {
+      const size = st.size;
+      const from = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+      const to = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+      if (!(from <= to && from < size)) {
+        res.writeHead(416, { 'Content-Range': `bytes */${size}` });
+        return res.end();
+      }
+      res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${from}-${to}/${size}`, 'Accept-Ranges': 'bytes', 'Content-Length': to - from + 1, 'Cache-Control': 'no-store' });
+      if (req.method === 'HEAD') return res.end();
+      return createReadStream(file, { start: from, end: to }).pipe(res);
+    }
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'Content-Length': st.size });
+    if (req.method === 'HEAD') return res.end();
+    createReadStream(file).pipe(res);
   } catch (err) {
     send(res, 500, String(err && err.message ? err.message : err));
   }

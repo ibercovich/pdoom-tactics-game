@@ -37,6 +37,20 @@ export const KINDS = {
 };
 
 const TINTS = ['#ffffff', '#efe9e0', '#e2e9f1', '#ece2d4', '#dde6e6', '#f3ece6'];
+function gulfStyle(surface, coping, base = surface) {
+  return { base, upper: surface, crown: 'gulf_cladding', roof: 'gulf_apron', fallback: surface, coping };
+}
+const curtain = gulfStyle('gulf_curtain', '#9daeb4');
+const screen = gulfStyle('gulf_screen', '#bcbac3', 'gulf_lobby');
+const bronze = gulfStyle('gulf_bronze', '#b89a66');
+const metal = gulfStyle('gulf_cladding', '#a2acaa');
+const louvres = gulfStyle('gulf_louvres', '#a38e72');
+const DESERT_KINDS = {
+  H: { ...KINDS.H, styles: [screen, bronze, curtain] },
+  K: { ...KINDS.K, styles: [curtain, bronze] },
+  J: { ...KINDS.J, styles: [metal, louvres] },
+};
+export const buildingKinds = (theme) => theme === 'desert' ? DESERT_KINDS : KINDS;
 const NEON = ['#ff3bd0', '#28e0ff', '#ffb020'];
 
 /** Is the window (or sign, or lobby) `n` of storey `k` in column `col` of a lot lit, dark, or lit an odd colour? */
@@ -55,6 +69,7 @@ export function windowState(seed, col, k, n) {
 export function layoutBuildings(level) {
   if (level._buildings) return level._buildings;
   const { W, H, json } = level;
+  const kinds = buildingKinds(json.theme);
   const h = new Float32Array(W * H);
   const lotAt = new Int32Array(W * H);
   const lots = [];
@@ -70,7 +85,7 @@ export function layoutBuildings(level) {
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
       const c = ch(i, j);
-      const K = KINDS[c];
+      const K = kinds[c];
       if (!K || seen[j * W + i]) continue;
       // The connected mass of this kind, and the box round it.
       const tiles = [];
@@ -126,8 +141,8 @@ export function layoutBuildings(level) {
           n = lots.length;
           index.set(key, n);
           lots.push({
-            ch: c, x0: xs[xi], y0: ys[yi], x1: xs[xi + 1], y1: ys[yi + 1], storeys, seed,
-            style: Math.floor(hash2(seed, 2, 23) * K.styles.length),
+            ch: c, theme: json.theme, x0: xs[xi], y0: ys[yi], x1: xs[xi + 1], y1: ys[yi + 1], storeys, seed,
+            style: Math.floor(hash2(seed, 2, json.theme === 'desert' && c === 'H' ? 13 : 23) * K.styles.length),
             h: storeys * STOREY + K.crown,
             tint: TINTS[Math.floor(hash2(seed, 3, 23) * TINTS.length)],
             tiles: [], items: [], neon: null,
@@ -155,10 +170,22 @@ const ROOF_KITS = {
 
 /** What stands on a lot's roof, and whether it carries a neon sign. */
 function furnish(lot, lotAt, lots, W, H) {
-  const K = KINDS[lot.ch];
   const me = lots.indexOf(lot) + 1;
   const mine = (i, j) => i >= 0 && j >= 0 && i < W && j < H && lotAt[j * W + i] === me;
   const r = (salt) => hash2(lot.seed, salt, 43);
+  if (lot.theme === 'desert') {
+    // Two roof cells per PV table. Leave an inspection lane between strings
+    // and a setback at either end, including on irregular lots.
+    for (let j = lot.y0 + 1; j < lot.y1 - 1; j += 2) {
+      for (let i = lot.x0 + 1; i < lot.x1 - 1; i += 2) {
+        if (mine(i - 1, j) && mine(i, j) && mine(i + 1, j) && mine(i + 2, j) &&
+            mine(i, j - 1) && mine(i, j + 1) && mine(i + 1, j - 1) && mine(i + 1, j + 1)) {
+          lot.items.push({ name: 'gulf_panel', i: i + 0.5, j });
+        }
+      }
+    }
+    return;
+  }
   // Pick a kit, stepping on if a lot already furnished next door has the same one.
   const kits = ROOF_KITS[lot.ch];
   const beside = new Set();

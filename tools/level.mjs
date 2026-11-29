@@ -35,13 +35,17 @@ function check(id) {
   return errors.length === 0;
 }
 
-function writeIndex() {
+function writeIndex(changed) {
   const prev = existsSync(join(levelsDir, 'index.json')) ? JSON.parse(readFileSync(join(levelsDir, 'index.json'), 'utf8')) : { levels: [] };
   const order = prev.levels.map((l) => l.id);
   const ids = allIds().sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
   const levels = ids.map((id) => {
+    const old = prev.levels.find(l => l.id === id);
+    if (old && changed && !changed.includes(id)) return old;
     const j = load(id);
-    return { id, title: j.title, source: j.source, blurb: j.blurb };
+    const crew = j.entities.filter(e => e.type === 'player').map(e => e.who || 'eliezer');
+    const who = crew[0];
+    return { id, title: j.title, source: j.source, blurb: j.blurb, ...(crew.length > 1 ? {crew} : {}), ...(who && who !== 'eliezer' ? { who } : {}), ...(j.art ? { art: j.art } : {}) };
   });
   writeFileSync(join(levelsDir, 'index.json'), JSON.stringify({ levels, upcoming: prev.upcoming || [] }, null, 2) + '\n');
   console.log(`index: ${ids.join(', ')}`);
@@ -72,7 +76,7 @@ if (cmd === 'check') {
     console.log(`wrote levels/${id}.json`);
     check(id);
   }
-  writeIndex();
+  writeIndex(names);
 } else if (cmd === 'index') {
   writeIndex();
 } else {

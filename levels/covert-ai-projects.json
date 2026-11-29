@@ -3,14 +3,14 @@
   "id": "covert-ai-projects",
   "title": "Covert AI Projects",
   "source": "AI 2040: Plan A · supplement",
-  "blurb": "An aluminium smelter with no plume, on a river, drawing a city’s worth of power. Read the serial numbers on what is inside.",
+  "blurb": "Across the stubble fields, the old aluminium works is drawing a city’s worth of power. Its stacks are cold. Read the serial numbers inside.",
   "briefing": [
     "2031. Plan A is holding, barely: a verified slowdown, both sides scaling in the open, inspectors walking each other’s datacentres and writing down the serial number of every chip.",
     "The whole deal rests on one assumption, that nobody is training something bigger where the inspectors are not looking. The supplement on covert projects lists how it would be done: chips declared recycled and never destroyed, a plant on a river so the cooling makes no plume, a cover story with a believable power bill.",
-    "This smelter has all three, and it has never shipped any aluminium. Get into the hall behind it and read the serials on three racks. If they match chips that were signed off as scrap, that is a violation with a paper trail.",
+    "The smelter by the wheat fields was built forty years ago. When aluminium prices fell, the potlines went cold. The new fence went up this harvest. Get into the old potroom and read the serials on three racks. If they match chips signed off as scrap, Jensen will recognise his own silicon.",
     "Inspectors do not break things. Rebels who are caught get nobody a treaty."
   ],
-  "theme": "wild",
+  "theme": "rural",
   "width": 50,
   "height": 44,
   "objectives": [
@@ -51,9 +51,9 @@
       "text": "Never spotted"
     },
     {
-      "id": "inspector",
-      "type": "noKills",
-      "text": "Inspectors do not break things: switch nothing off"
+      "id": "own",
+      "type": "noLeash",
+      "text": "His own man: never charmed by a spy"
     },
     {
       "id": "fast",
@@ -63,105 +63,259 @@
     }
   ],
   "art": "brief_covert",
+  "weather": "clear",
+  "scenery": [
+    {
+      "ch": "8",
+      "x": 27,
+      "y": 46
+    },
+    {
+      "ch": "9",
+      "x": 9,
+      "y": -12
+    },
+    {
+      "ch": "Z",
+      "x": 42,
+      "y": -3,
+      "line": "rectifier"
+    },
+    {
+      "ch": "Z",
+      "x": 37,
+      "y": -12,
+      "line": "rectifier"
+    },
+    {
+      "ch": "Z",
+      "x": 32,
+      "y": -21,
+      "line": "rectifier"
+    },
+    {
+      "ch": "9",
+      "x": -17,
+      "y": 34
+    },
+    {
+      "ch": "{",
+      "x": -10,
+      "y": 42
+    },
+    {
+      "ch": "[",
+      "x": 15,
+      "y": 19
+    },
+    {
+      "ch": "}",
+      "x": 40,
+      "y": 6,
+      "line": "rectifier"
+    },
+    {
+      "ch": "]",
+      "x": 16,
+      "y": 48
+    },
+    {
+      "ch": "Z",
+      "x": 28,
+      "y": -49,
+      "line": "rectifier",
+      "repeat": true
+    },
+    {
+      "ch": "Z",
+      "x": 28,
+      "y": -35,
+      "line": "rectifier"
+    },
+    {
+      "ch": "Z",
+      "x": 39,
+      "y": 52,
+      "line": "rectifier"
+    },
+    {
+      "ch": "Z",
+      "x": 39,
+      "y": 66,
+      "line": "rectifier",
+      "repeat": true
+    },
+    {
+      "ch": "(",
+      "x": -26,
+      "y": 48,
+      "line": "railway",
+      "repeat": true
+    },
+    {
+      "ch": "(",
+      "x": -11,
+      "y": 48,
+      "line": "railway"
+    },
+    {
+      "ch": "(",
+      "x": 7,
+      "y": 48,
+      "line": "railway"
+    },
+    {
+      "ch": "(",
+      "x": 20,
+      "y": 52,
+      "line": "railway"
+    },
+    {
+      "ch": "(",
+      "x": 35,
+      "y": 52,
+      "line": "railway"
+    },
+    {
+      "ch": "(",
+      "x": 50,
+      "y": 52,
+      "line": "railway"
+    },
+    {
+      "ch": "(",
+      "x": 65,
+      "y": 52,
+      "line": "railway",
+      "repeat": true
+    }
+  ],
+  "gorge": {
+    "depth": 4.02,
+    "wall": "rural_gorge_a",
+    "cuts": [
+      {
+        "rect": [
+          6,
+          19,
+          12,
+          4
+        ],
+        "depth": 0.25,
+        "wall": "rural_apron"
+      }
+    ],
+    "landing": [
+      6,
+      36.65
+    ]
+  },
+  "canal": { "rect": [6, 20, 12, 2], "liftIntakeX": -1 },
+  "railway": {
+    "westY": 43,
+    "eastY": 50,
+    "bend": 9,
+    "tangent": 27,
+    "turnout": 15
+  },
   "ground": [
-    "wwwwwwsfsffggffgggffffffffffffffffffffffffffffffff",
-    "wwwwwwssffggggggggffffffffffffffffffffffffffffffff",
-    "wwwwwwfssgggggggggffffffffffffffffffffffffffffffff",
-    "wwwwwwfsffggggggggffffffffffffffffffffffffffffffff",
-    "wwwwwwfssfgggggggfffffffffffffffffffffffffffffffff",
-    "wwwwwwsssfggggggggffffffffffffffffffffffffffffffff",
-    "wwwwwwsssggggggggfcccccccccccccccccccccccccccccfff",
-    "wwwwwwssfggggggggfcccccccccccccccccccccccccccccfff",
-    "wwwwwwsssgggggggggcccccccccccccccccccccccccccccfff",
-    "wwwwwwsssgggggggggcccccccccccccccccccccccccccccfff",
-    "wwwwwwfsfgggggggggcccccccccccccccccccccccccccccfff",
-    "wwwwwwfssfggggggggcccccccccccccccccccccccccccccfff",
-    "wwwwwwsssgggggggggcccccccccccccccccccccccccccccfff",
-    "wwwwwwsssgggggggggcccccccccccccccccccccccccccccfff",
-    "wwwwwwfsfgggggggggcccccccccccccccccccccccccccccfff",
-    "wwwwwwsssgggggggggcccccccccccccccccccccccccccccfff",
-    "wwwwwwsssgggggggggcccccccccccccccccccccccccccccfff",
-    "wwwwwwsssggggggggfcccccllllllllllllllllllllccccfff",
-    "wwwwwwfsffffffffffcccccllllllllllllllllllllccccfff",
-    "wwwwwwsssfffffffffcccccllllllllllllllllllllccccfff",
-    "wwwwwwwwwwwwwwwwwwcccccllllllllllllllllllllccccfff",
-    "wwwwwwwwwwwwwwwwwwcccccllllllllllllllllllllccccfff",
-    "wwwwwwssmmmmmmmmmmmmmmcllllllllllllllllllllccccfff",
-    "wwwwwwssffffffffffcccccllllllllllllllllllllccccfff",
-    "wwwwwwsssfffffffffcccccllllllllllllllllllllccccfff",
-    "wwwwwwfsfgfgfffgggcccccllllllllllllllllllllccccfff",
-    "wwwwwwsssgggggggggcccccllllllllllllllllllllccccfff",
-    "wwwwwwfssgggggggggcccccllllllllllllllllllllccccfff",
-    "wwwwwwfssgggggggggcccccllllllllllllllllllllccccfff",
-    "wwwwwwssggggggggggcccccccccccccccccccccccccccccfff",
-    "wwwwwwssfggggggggfcccccccccccccccccccccccccccccfff",
-    "wwwwwwfssgggggggggcssccsscsccsscccccccccsscccccfff",
-    "wwwwwwfsggggggggggcssssssssssssccccccccssssssssfff",
-    "wwwwwwsssgggggggggcssssssssssssccccccccssssssssfff",
-    "wwwwwwssggggggggggccsssssssssscccccccccssssssssfff",
-    "wwwwwwssggggggggggccsssssssssssccccccccssssssssfff",
-    "wwwwwwfssfgffgfgfgccsssssssssscccccccccssssssssfff",
-    "wwwwwwfssfffffffffcsssscsssssssccccccccsscsscssfff",
-    "wwwwwwsssfffffffffcccccccccccccccccccccccccccccfff",
-    "wwwwwwssfffffffffffffgfgggggggfddggffggfgfgfgfffff",
-    "wwwwwwfssfffffffffffgggggggggggddgggggggggggggggff",
-    "wwwwwwfssfffffffffffgggggggggggddgggggggggggggggff",
-    "wwwwwwfsfffffffffffffggggggggggddggggggggggggggfff",
-    "wwwwwwfssfffffffffffgggggfffgfgddggfgggggfgfffgfff"
+    "wwwwwwnnnnhhhhhhhnhhhhhhhhhhhhaaaaaaaaaaaaaaaaahhh",
+    "wwwwwwnnnnhhhhhhhnhhhhhhhhhhhhaaaaaaaaaaaaaaaaahhh",
+    "wwwwwwnnnnhhhhhhhnhhhhhhhhhhhhaaaaaaaaaaaaaaaaahhh",
+    "wwwwwwnnnnhhhhhhhnhhhhhhhhhhhhaaaaaaaaaaaaaaaaahhh",
+    "wwwwwwnnnnhhhhhhhnhhhhhhhhhhhhaaaaaaaaaaaaaaaaahhh",
+    "wwwwwwnnnnhhhhhhhnhhhhhhhhhhhhaaaaaaaaaaaaaaaaahhh",
+    "wwwwwwnnnnhhhhhhhnccccccccccccccccccccccccccccchhh",
+    "wwwwwwnnnnhhhhhhhnccccccccccccccccccccccccccccchhh",
+    "wwwwwwnnnnhhhhhhhnccccccccccccccccccccccccccccchhh",
+    "wwwwwwnnnnhhhhhhhnccccccccccccccccccccccccccjcchhh",
+    "wwwwwwnnnnhhhhhhhnccccccccccccccccccccccccccjcchhh",
+    "wwwwwwnnnnhhhhhhhnccccccccccccccccccccccccccjcchhh",
+    "wwwwwwnnnnaaaaaaanccccccccccccccccccccccccccjcchhh",
+    "wwwwwwnnnnaaaaaaanccccccccccccccccccccccccccjcchhh",
+    "wwwwwwnnnnaaaaaaanccccccccccccccccccccccccccjcchhh",
+    "wwwwwwnnnnaaaaaaanccccccccccccccccccccccccjjjcchhh",
+    "wwwwwwnnnnaaaaaaanccccccccccccccccccccccccccjcchhh",
+    "wwwwwwnnnnaaaaaaancjjjjbbbbbbbbbbbbbbbbbbbbcccchhh",
+    "wwwwwwnnnnnnnnnnnncjcccbbbbbbbbbbbbbbbbbbbbccccnnn",
+    "wwwwwwnnnnnnnnnnnncccccbbbbbbbbbbbbbbbbbbbbccccnnn",
+    "wwwwwwwwwwwwwwwwwwcccccbbbbbbbbbbbbbbbbbbbbccccnnn",
+    "wwwwwwwwwwwwwwwwwwcccccbbbbbbbbbbbbbbbbbbbbccccnnn",
+    "wwwwwwnnmmmmmmmmmmmmmmcbbbbbbbbbbbbbbbbbbbbccccnnn",
+    "wwwwwwnnnnttnnnnnncccccbbbbbbbbbbbbbbbbbbbbccccnnn",
+    "wwwwwwnnnnttnnnnnncccccbbbbbbbbbbbbbbbbbbbbccccnnn",
+    "wwwwwwnnnnttaaaaancccccbbbbbbbbbbbbbbbbbbbbcccchhh",
+    "wwwwwwnnnnttaaaaancccccbbbbbbbbbbbbbbbbbbbbcccchhh",
+    "wwwwwwnnnnttaaaaancccccbbbbbbbbbbbbbbbbbbbbcccchhh",
+    "wwwwwwnnnnttaaaaancccccbbbbbbbbbbbbbbbbbbbbcccchhh",
+    "wwwwwwnnnnttaaaaanccccccccccccccccccccccccccccchhh",
+    "wwwwwwnnnnttaaaaanccccccccccccccccccccccccccccchhh",
+    "wwwwwwnnnnttaaaaanccccccccccccccccccccccccccccchhh",
+    "wwwwwwnnnnttaaaaanccccccccccccccccccccccccccccchhh",
+    "wwwwwwnnnntthhhhhncccccccppcccccccccccccccccccchhh",
+    "wwwwwwnnnntthhhhhnccccccccccccccccccccccccccccchhh",
+    "wwwwwwnnnntthhhhhncccccccccccccvvcccccccccccccchhh",
+    "wwwwwwnnnntthhhhhncccccccccccccvvcccccccccccccchhh",
+    "wwwwwwnnnntthhhhhncccccccccccccvvcccccccccccccchhh",
+    "wwwwwwnnnntthhhhhncccccccccccccvvcccccccccccccchhh",
+    "wwwwwwnnnnttnnnnnnnnnnnnnnnnnnnttnnnnnnnnnnnnnnnnn",
+    "wwwwwwnnnntthhhhhnaaaaaaaaaaaaattaaaaaaaaaaaaaahhh",
+    "wwwwwwnnnntthhhhhnaaaaaaaaaaaaattaaaaaaaaaaaaaahhh",
+    "wwwwwwnnnntthhhhhnaaaaaaaaaaaaattaaaaaaaaaaaaaahhh",
+    "wwwwwwnnnntthhhhhnaaaaaaaaaaaaattaaaaaaaaaaaaaahhh"
   ],
   "blocks": [
-    "         Tb    O                                  ",
-    "          T b    b                              O ",
-    "             T                                    ",
-    "      b    T b                                    ",
-    "      R   b                                       ",
-    "                TFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF  ",
-    "                 Fi   JJJJJJJJJJJJJJJJJJJJJJ  iF  ",
-    "        b    T   F    JJJJJKKKJJJJJJJJKKKJJJ   F  ",
-    "                 F C  JJJJJKKKJJJJJJJJKKKJJJ   F  ",
-    "                OF C  JJJJJKKKJJJJJJJJKKKJJJPP F O",
-    "        T       bF    JJJJJJJJJJJJJJJJJJJJJJ   F  ",
-    "         O T    oF    JJJJJJJJJJJJJJJJJJJJJJ   F  ",
-    "                 F  X JJJJJJJJJJJJJJJJJJJJJJP  F  ",
-    "      o    T R  TF    JJJJJJJJJJJJJJJJJJJJJJ   F  ",
-    "        T    T T F    JJJJJJJJJJJJJJJJJJJJJJ t F  ",
-    "                 F                             F  ",
-    "          TT     F    NNNNNNNNNNNNNNNNNNNNNN  tFTT",
+    "     r   Tg    O                                  ",
+    "     r    T g    b                              O ",
+    "     r       k                                    ",
+    "     rb    T g                                    ",
+    "      R   g                                       ",
+    "                kFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF  ",
+    "                 Fd   3||||||4||5||||4||6|||  iF  ",
+    "        b    k   F    ||||||||||||||||||||||   F  ",
+    "     r           F C  ||||||||||||||||||||||   F  ",
+    "                OF C  2||||||||||||||||7||||PP F O",
+    "        T       gF    ||||||||||||||||||||||   F  ",
+    "     r   O k    oF    ||||||||||||||||||||||   F  ",
+    "     r           F  X 1|||||||||||||||||||||P  F  ",
+    "     ro    T R  TF    ||||||||||||||||||||||   F  ",
+    "     r  T    T k F    |||||||||||||||||||||| t F  ",
+    "     r           F                             F  ",
+    "          Tk     F    NNNNNNNNNNNNNNNNNNNNNN  tFkk",
     "                 F P  N                    N   F  ",
-    "         R OT   TF P  N   S    SS   SS  SS N   F T",
+    "         y Ok   TF P  N   S    SS   SS  SS N   F k",
     "            b  b F    N   SS   SS   SS  SS N   F  ",
-    "                 F    N   SS   SS   SS   S N C F T",
+    "                 F    N   SS   SS   SS   S N C F k",
     "                 F    N   SS   SS   SS  SS N C F  ",
-    "                                           N   F  ",
-    "           R     F    N   SS   SS   SS  SS N   F  ",
-    "         bb Rb TbF    N   SS   SS   SS  SS N   F  ",
-    "           o   b F    N   SS   SS   SS  SS N   F  ",
-    "             b bRF x  N   SS   S    SS  SS N x F T",
+    "     r                                     N   F  ",
+    "     r     R     F    N   SS   SS   SS  SS N   F  ",
+    "     r   bg Rb kbF    N   SS   SS   SS  SS N   F  ",
+    "     r     o   g F    N   SS   SS   SS  SS N   F  ",
+    "             b gRF x  N   SS   S    SS  SS N x F k",
     "      T          F  x N                    N   F  ",
     "          o O    F    N                    N  aF  ",
-    "             T   F    NNNNNNNNNNN NNNNNNNNNN   FTT",
+    "     r       T   F    NNNNNNNNNNN NNNNNNNNNN   FTk",
     "        O        F                             F  ",
-    "      R  T      bF   i     v+          q    i  F  ",
+    "      R  T      gF   i     v+          m    i  F  ",
     "      b          F                             F T",
-    "        b   T    F       CC              XX    F T",
-    "              b TF  qq             NNNN        F  ",
-    "                 F          X      N  N        F T",
-    "               T F      x   X         N  v+x   F  ",
-    "           TT T  F                 NNNN        F T",
-    "           TTT  bFi                           iFO ",
+    "     r  b   k    F       f|              XX    F k",
+    "     r        b kF  qm             NNNN        F  ",
+    "     r           F          X      N  N        F k",
+    "     r         k F      x   X         N  v+x   F  ",
+    "           kk T  F                 NNNN        F T",
+    "           Tkk  bFi                           dFO ",
     "                 FFFFFFFFFFFFFF  FFFFFFFFFFFFFFF  ",
-    "           T  o       T       i  i   T b b    T TO",
-    "      T          T   TO               O       T   ",
-    "                         OO               T       ",
-    "            TbT Tb  O T          TOO Tb       bO O"
+    "           k  o       k       I  i   k g b    k kO",
+    "      T          T   kO               O       k   ",
+    "                         OO               k       ",
+    "     r      kgk Tb  O k          kOO kb       gO O"
   ],
   "entities": [
-    {"id":"player","type":"player","x":7.5,"y":38.5,"facing":270,"skills":["plug","clip","pad","emp"]},
+    {"id":"player","type":"player","x":7.5,"y":38.5,"facing":270,"who":"jensen"},
     {"id":"river","type":"zone","x":6,"y":36,"w":4,"h":5,"kind":"exit"},
     {"id":"s2","type":"enemy","kind":"scout","x":10.5,"y":22.5,"facing":0,"route":[{"x":10.5,"y":22.5,"wait":2.5,"look":135},{"x":15.5,"y":22.5,"wait":2}],"loop":"pingpong"},
     {"id":"s1","type":"enemy","kind":"scout","x":20.5,"y":30.5,"facing":0,"route":[{"x":20.5,"y":30.5,"wait":1},{"x":45.5,"y":30.5,"wait":2},{"x":45.5,"y":15.5,"wait":1},{"x":20.5,"y":15.5,"wait":2}]},
     {"id":"e2","type":"enemy","kind":"enforcer","x":31.5,"y":38.5,"facing":90,"route":[{"x":31.5,"y":38.5,"wait":3,"look":90},{"x":40.5,"y":38.5,"wait":3,"look":90}],"loop":"pingpong"},
-    {"id":"e3","type":"enemy","kind":"enforcer","x":34.5,"y":18.5,"facing":90,"route":[{"x":34.5,"y":18.5,"wait":2},{"x":34.5,"y":26.5,"wait":2}],"loop":"pingpong"},
     {"id":"e1","type":"enemy","kind":"enforcer","x":40.5,"y":22.5,"facing":180,"route":[{"x":40.5,"y":22.5,"wait":2},{"x":19.5,"y":22.5,"wait":3,"look":180}],"loop":"pingpong"},
     {"id":"o1","type":"enemy","kind":"overseer","x":24.5,"y":17.5,"facing":0,"route":[{"x":24.5,"y":17.5,"wait":1.5},{"x":42.5,"y":17.5,"wait":1.5},{"x":42.5,"y":27.5,"wait":1.5},{"x":24.5,"y":27.5,"wait":1.5}]},
     {"id":"cam2","type":"enemy","kind":"camera","x":33.5,"y":29.9,"facing":90,"sweep":30,"group":"cams"},
@@ -170,15 +324,20 @@
     {"id":"door_s","type":"door","x":33.5,"y":29.5,"requires":"badge","needs":"Badge reader. The gatehouse will have one."},
     {"id":"badge","type":"item","kind":"keycard","x":36.5,"y":35.5,"flag":"badge","name":"inspection badge"},
     {"id":"gatehouse","type":"terminal","x":37.5,"y":36.5,"look":"console","duration":2.5,"label":"Loop the camera feeds","actions":[{"do":"disable","group":"cams"},{"do":"say","text":"The cameras are now watching last Tuesday."}]},
-    {"id":"r1","type":"terminal","x":27.5,"y":18.5,"look":"rack","duration":4,"label":"Read the serials","actions":[{"do":"flag","id":"r1"},{"do":"say","text":"Lot 44-C. Signed off as recycled in 2028. It is very much not recycled."}]},
-    {"id":"r2","type":"terminal","x":32.5,"y":26.5,"look":"rack","duration":4,"label":"Read the serials","actions":[{"do":"flag","id":"r2"},{"do":"say","text":"Lot 44-C again. Whoever did the paperwork did not expect anyone to read it."}]},
-    {"id":"r3","type":"terminal","x":40.5,"y":20.5,"look":"rack","duration":4,"label":"Read the serials","actions":[{"do":"flag","id":"r3"},{"do":"say","text":"And here. Chips that officially no longer exist, doing a great deal of arithmetic."}]},
+    {"id":"r1","type":"terminal","x":27.5,"y":18.5,"look":"rack","duration":4,"label":"Read the serials","actions":[{"do":"flag","id":"r1"},{"do":"say","text":"Lot 44-C. I remember this lot. It was reported recycled in 2028, and I sent flowers."}]},
+    {"id":"r2","type":"terminal","x":32.5,"y":26.5,"look":"rack","duration":4,"label":"Read the serials","actions":[{"do":"flag","id":"r2"},{"do":"say","text":"Lot 44-C again. My serial numbers, and somebody else's paperwork."}]},
+    {"id":"r3","type":"terminal","x":40.5,"y":20.5,"look":"rack","duration":4,"label":"Read the serials","actions":[{"do":"flag","id":"r3"},{"do":"say","text":"And here. Chips that officially no longer exist, and they have never run better."}]},
     {"id":"bin1","type":"container","x":19.5,"y":30.5},
     {"id":"release","type":"terminal","x":23.5,"y":20.5,"look":"breaker","duration":2,"label":"Release the west door","actions":[{"do":"unlock","target":"door_w"},{"do":"say","text":"That door is nobody's now. A way out that needs no badge."}]},
-    {"id":"t_start","type":"zone","x":6,"y":35,"w":5,"h":6,"say":"No plume. A smelter that makes no steam is not smelting anything. Its cooling water goes in by the channel upstream: there is a walkway beside it, and a gap in the fence where it crosses."},
-    {"id":"h_door","type":"zone","x":9,"y":19,"w":9,"h":7,"who":"hint","say":"Doors with an amber light open only for machines. An Enforcer comes out of the hall this way on its rounds: slip in behind it while the door is open, or find the other way in. Stand in a doorway and it will not shut on you."},
-    {"id":"h_yard","type":"zone","x":18,"y":23,"w":6,"h":10,"who":"hint","say":"The gatehouse by the south gate has an inspection badge for the hall's other door, and the console that runs the cameras. An Enforcer walks the fence in front of it."},
-    {"id":"h_overseer","type":"zone","x":23,"y":17,"w":20,"h":12,"who":"hint","say":"The tall one is an Overseer. It ignores paperclips, and it cannot be unplugged unless it is stunned first: the datapad has to be lying where it walks. The lever inside the west door releases that door for good."},
-    {"id":"t_done","type":"zone","x":0,"y":0,"w":50,"h":44,"requires":["r1","r2","r3"],"say":"Three for three: a covert project, with serial numbers. To the river."}
+    {"id":"t_start","type":"zone","x":6,"y":35,"w":5,"h":6,"say":"No plume. A smelter that makes no steam is not smelting anything, and I would know that hum anywhere: those are my chips. The cooling water goes in by the channel upstream. There is a walkway beside it, and a gap in the fence where it crosses."},
+    {"id":"t_done","type":"zone","x":0,"y":0,"w":50,"h":44,"requires":["r1","r2","r3"],"say":"Three for three: a covert project, on my silicon, and nobody paid for it twice. To the river."},
+    {"id":"g1","type":"enemy","kind":"guard","x":34.5,"y":35.5,"facing":180,"sweep":30},
+    {"id":"g2","type":"enemy","kind":"guard","spy":true,"x":21.5,"y":33.5,"facing":0,"route":[{"x":21.5,"y":33.5,"wait":2,"look":300},{"x":30.5,"y":34.5,"wait":2,"look":270}],"loop":"pingpong","leave":{"x":31.5,"y":41.5}},
+    {"id":"g3","type":"enemy","kind":"guard","x":34.5,"y":18.5,"facing":90,"route":[{"x":34.5,"y":18.5,"wait":2},{"x":34.5,"y":26.5,"wait":2}],"loop":"pingpong"},
+    {"id":"h_walk","type":"zone","x":6,"y":26,"w":11,"h":9,"who":"hint","teach":"throttle","say":"Jensen switches nothing off, but every machine here runs on his chips. A Stumbler walks the channel walkway ahead: press D and click it to throttle it (half speed, and it sees little more than half as far), then go round what is left of its cone."},
+    {"id":"h_door","type":"zone","x":9,"y":19,"w":9,"h":7,"who":"hint","teach":"update","say":"Press F and click a machine to push it a driver update. Jensen has to walk up and put a hand on it, and not from the front of one that has seen him: come up behind the Stumbler on this walkway. Once updated it is friendly for good: its cone goes grey and it never looks at him again. The door ahead with the amber light opens only for machines, and an Enforcer comes out of it on its rounds. The way in for people is the south door, round through the yard."},
+    {"id":"h_spy","type":"zone","x":17,"y":21,"w":6,"h":10,"who":"hint","teach":"gift","say":"People work here too. Watch the yard walker. A guard who stops to photograph what she is guarding is a spy. A box is safe to try on either. Press S and click her. A guard admires the GPU. A spy takes it and leaves."},
+    {"id":"h_gatehouse","type":"zone","x":24,"y":31,"w":10,"h":8,"who":"hint","teach":"charm","say":"The gatehouse holds the badge for the south door and the camera console. Press A and click the guard at its door to talk. She stops when she sees him coming. Everything else can still see him on the way, including the camera over the south door."},
+    {"id":"h_overseer","type":"zone","x":23,"y":17,"w":20,"h":12,"who":"hint","say":"The tall one is an Overseer. Throttled, it sees seven tiles and not twelve, and only while it is throttled will it take an update. Each rack takes four seconds to read, so buy the four seconds first. The lever inside the west door releases that door for good."}
   ]
 }

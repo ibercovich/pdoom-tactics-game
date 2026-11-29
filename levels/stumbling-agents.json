@@ -74,16 +74,16 @@
     "pppppppppppppppppppppppppppppppppppppppppppp",
     "gggggggggggggccccccccccccc..................",
     "gggddggggggggccccccccccccc..................",
-    "gggddggggggggwwwwwwwwwwwww..................",
-    "gggddggggggggwwwwwwwwwwwww..................",
-    "gggddggfffgfgwwwwwwwwwwwww..................",
-    "gggddggffffffwwwwwwwwwwwww..................",
+    "gggddgggggggg;;;wwww;;;;;;..................",
+    "gggddgggggggg;;wwwwwww;;;;..................",
+    "gggddggfffgfg;wwwwwwwwww;;..................",
+    "gggddggffffffwwwwwwwwwwww;..................",
     "gdddddggffffgwwwwwwwwwwwww..................",
-    "ggdddggffffffwwwwwwwwwwwww..................",
-    "gddddggffffffwwwwwwwwwwwww..................",
-    "gddddgggfffffwwwwwwwwwwwww..................",
-    "ggdgddggggffgwwwwwwwwwwwww..................",
-    "gggggggggggggwwwwwwwwwwwww.................."
+    "ggdddggffffff;wwwwwwwwwwww..................",
+    "gddddggffffff;wwwwwwwwwww;..................",
+    "gddddgggfffff;;wwwwwwwww;;..................",
+    "ggdgddggggffg;;;wwwwwww;;;..................",
+    "ggggggggggggg;;;;;;;;;;;;;.................."
   ],
   "blocks": [
     "HHHHHHHHHHHHHHHHHHHHHHHHHHHH#JJJJJJJJJJJJJJJ",
@@ -110,19 +110,19 @@
     "              i            i                ",
     "        bb         i                 i      ",
     "TT    T    bb=============   V  V      V    ",
-    "                          F  +  +      +    ",
-    "  O   b O                 F                 ",
-    " b        T O             F                 ",
-    "    o                     F                 ",
+    "             r        r   F  +  +      +    ",
+    "  O   b O     r         r F                 ",
+    " b        T Or          r F                 ",
+    "    o                    rF                 ",
     "T     O  T                F        V        ",
     "            T             F        +        ",
-    "          O               F     V       V   ",
-    "       T                  F     +       +   ",
-    "           T              F                 ",
-    "O    T   R                Fqq              i"
+    "          O  r           rF     V       V   ",
+    "       T      r         r F     +       +   ",
+    "           T   r       r  F                 ",
+    "O    T   R       r  r     Fqq              i"
   ],
   "entities": [
-    {"id":"player","type":"player","x":2.5,"y":30.5,"facing":300,"skills":["plug","clip"]},
+    {"id":"player","type":"player","x":2.5,"y":30.5,"facing":300},
     {"id":"e1","type":"enemy","kind":"scout","x":11.5,"y":20.5,"facing":0,"sweep":22},
     {"id":"e2","type":"enemy","kind":"scout","x":16.5,"y":18.5,"facing":0,"route":[{"x":16.5,"y":18.5,"wait":3},{"x":33.5,"y":18.5,"wait":3}],"loop":"pingpong"},
     {"id":"bin1","type":"container","x":13.5,"y":15.5},
@@ -138,9 +138,10 @@
     {"id":"h_scout","type":"zone","x":2,"y":20,"w":8,"h":6,"who":"hint","say":"A Stumbler. It sees only what is inside its green cone. Press A, then click it, to walk up and pull its plug."},
     {"id":"h_body","type":"zone","x":4,"y":14,"w":14,"h":10,"who":"hint","requires":"_kill","say":"Click the body to lift it. Carry it into a bush, or click a dumpster to stash it. X puts it down."},
     {"id":"h_patrol","type":"zone","x":13,"y":16,"w":6,"h":6,"who":"hint","say":"This one walks a beat along the road. Press S and click the ground to throw a paperclip: it will go and collect it, with its back to wherever it came from.","teach":"clip"},
-    {"id":"h_cam","type":"zone","x":24,"y":14,"w":6,"h":8,"who":"hint","say":"A camera covers the gate, and a camera has no plug. The breaker cabinet on the wall to its left cuts its power: click it."},
+    {"id":"h_cam","type":"zone","x":27,"y":14,"w":4,"h":8,"who":"hint","teach":"emp","say":"A camera over the gate in the wall watches the road, and a camera has no plug. The quiet way: the grey breaker cabinet against the same wall, a few steps before the gate, cuts its power: click it. The loud way: press F and click the camera to fire an EMP round. It stops the camera outright, but every machine within ten tiles hears the shot and comes, and there are only three rounds for the mission."},
     {"id":"h_yard","type":"zone","x":31,"y":12,"w":7,"h":5,"who":"hint","say":"Two more in the yard: one walks round it, one watches the console at the back, against the hall. Stay low behind the crates. A paperclip will stop the walker where you want it; put what you switch off in the dumpster by the gate."},
     {"id":"h_van","type":"zone","x":29,"y":5,"w":14,"h":9,"who":"hint","requires":"spec","say":"The van is in the car park across the road, at the far end. One more Stumbler walks the rows there."},
-    {"id":"h_seen","type":"zone","x":0,"y":0,"w":44,"h":34,"who":"hint","requires":"_spotted","urgent":true,"say":"Seen. Break its line of sight and get away: behind a wall, or crouched in a bush, until they give up searching. You cannot leave a mission while they are hunting you. F5 saves and F8 goes back to the save."}
+    {"id":"h_seen","type":"zone","x":0,"y":0,"w":44,"h":34,"who":"hint","requires":"_spotted","urgent":true,"say":"Seen. Break its line of sight and get away: behind a wall, or crouched in a bush, until they give up searching. You cannot leave a mission while they are hunting you. F5 saves and F8 goes back to the save."},
+    {"id":"h_pad","type":"zone","x":39,"y":18,"w":5,"h":8,"who":"hint","teach":"pad","say":"The last Stumbler walks the rows of the car park around the van. Press D and click the ground beside you to set the datapad down at this end of the rows, where it passes: when it reaches it, it stops and reads for 11 seconds and sees nothing while it does. Walk past it to the van, or switch it off while it reads."}
   ]
 }

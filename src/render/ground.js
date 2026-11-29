@@ -3,14 +3,23 @@
 // ragged edges where natural ground meets anything else; kerbs and puddles;
 // the shadows of everything standing on it; and pools of light.
 
+import { FieldHorizon, RURAL_FAR_BANK } from './horizon.js';
+import { organicMasks } from './masks.js';
+import { Gorge, gorgeOf } from './gorge.js';
+import { ValleyRail } from './railway.js';
+import { canalBed, canalTile, Waterworks } from './waterworks.js';
+import { harvestField, ruralMarkings, moonReflection } from './rural.js';
+import { blockAppearance } from './blocks.js';
+import { solarField, desertMarkings, monumentInlay, equipmentPad } from './desert.js';
+import { portLayout, paintPortWorks, paintQuay } from './port.js';
 import { GROUND, BLOCKS } from '../defs/tiles.js';
 import { HW, HH, fromIso, makeCanvas } from './iso.js';
 import { hash2, vnoise, clamp, lerp } from '../sim/util.js';
+import { rains } from '../sim/level.js';
 import { layoutBuildings } from './buildings.js';
 import { layoutWalls, quarterGround, AE, AW, AS, AN } from './walls.js';
 
 const CS = 512; // chunk size in iso pixels
-const MR = 8; // mask pixels per tile
 const SHADOW_DX = -0.2; // where a shadow falls, in tiles per unit of height
 const SHADOW_DY = 0.46;
 
@@ -18,7 +27,17 @@ const THEMES = {
   city: { shadow: 0.42, lift: '#3c3c40', puddles: 0.07 },
   wild: { shadow: 0.36, lift: '#40423c', puddles: 0.02 },
   lab: { shadow: 0.4, lift: '#303438', puddles: 0 },
+  rural: { shadow: 0.38, lift: '#151721', puddles: 0, textures: {
+    // The walkway beside the cooling channel ('m') is a concrete towpath here, not near-black steel grating
+    // (the user saw it as "a black strip ... which makes no sense", 2026-11-29).
+    water: 'rural_river', concrete: 'rural_apron', metal: 'rural_apron',
+  } },
+  desert: { shadow: 0.40, lift: '#191b21', puddles: 0, textures: {
+    asphalt: 'gulf_asphalt', concrete: 'gulf_apron', pavement: 'gulf_apron', water: 'gulf_water', lab: 'gulf_floor',
+  } },
 };
+export const THEME_NAMES = Object.keys(THEMES);
+export const groundTexture = (theme, name) => THEMES[theme]?.textures?.[name] || name;
 
 export class Ground {
   /**
@@ -34,6 +53,7 @@ export class Ground {
     this.props = props;
     this.scale = scale;
     this.theme = THEMES[level.json.theme] || THEMES.city;
+    this.wet = rains(level.json); // puddles only where it rains
     this.x0 = -level.H * HW;
     this.y0 = 0;
     this.cols = Math.ceil(((level.W + level.H) * HW) / CS);
@@ -43,9 +63,34 @@ export class Ground {
     const n = CS * scale;
     this.scratch = makeCanvas(n, n).getContext('2d');
     this.masks = this.buildMasks();
+    this.setHorizon();
+    this.setWaterworks();
+  }
+
+  setWaterworks() {
+    const { json } = this.level;
+    this.waterworks?.close();
+    this.waterworks = json.theme === 'rural' ? new Waterworks(json, this.pattern('rural_canal_blocks'),
+      this.assets.props, this.gorge, this.x0, this.cols * CS, this.rows * CS) : null;
+  }
+
+  setHorizon() {
+    const theme = this.level.json.theme;
+    if (theme === 'desert') {
+      this.horizon = new FieldHorizon(this.level, solarField(this.assets, this.pattern('gulf_sand')), this.pattern('water'));
+    } else if (theme === 'rural') {
+      const field = harvestField(name => this.pattern(name));
+      this.horizon = new FieldHorizon(this.level, field, this.pattern('water'), { x: RURAL_FAR_BANK, grass: this.pattern('rural_pasture') });
+      if (this.level.json.railway) this.horizon.rail = new ValleyRail(this.level.json, this.pattern('rural_ballast'), this.pattern('rural_track'), this.pattern('rural_pasture'));
+    } else this.horizon = null;
+    this.gorge = gorgeOf(this.level.json)
+      ? new Gorge(this.level, { horizon: this.horizon, masks: this.masks, texture: (name) => this.assets.texture(name).img })
+      : null;
+    if (this.horizon) this.horizon.finish = this.gorge ? (ctx, view, S) => this.gorge.apply(ctx, view, S) : null;
   }
 
   pattern(name) {
+    name = groundTexture(this.level.json.theme, name);
     let p = this.patterns.get(name);
     if (!p) {
       const t = this.assets.texture(name);
@@ -59,58 +104,45 @@ export class Ground {
 
   /** For each natural ground type, a soft-edged picture of where it lies. */
   buildMasks() {
-    const { W, H, json } = this.level;
-    const present = new Set();
-    for (const row of json.ground) for (const ch of row) if (GROUND[ch] && GROUND[ch].organic) present.add(ch);
-    const masks = {};
-    const at = (i, j, ch) => (json.ground[clamp(j, 0, H - 1)][clamp(i, 0, W - 1)] === ch ? 1 : 0);
-    for (const ch of present) {
-      const cv = makeCanvas(W * MR, H * MR);
-      const g = cv.getContext('2d');
-      const img = g.createImageData(W * MR, H * MR);
-      const d = img.data;
-      const seed = ch.charCodeAt(0);
-      for (let py = 0; py < H * MR; py++) {
-        const y = (py + 0.5) / MR;
-        const fy = y - 0.5;
-        const j0 = Math.floor(fy);
-        const ty = fy - j0;
-        for (let px = 0; px < W * MR; px++) {
-          const x = (px + 0.5) / MR;
-          const fx = x - 0.5;
-          const i0 = Math.floor(fx);
-          const tx = fx - i0;
-          const c = lerp(lerp(at(i0, j0, ch), at(i0 + 1, j0, ch), tx), lerp(at(i0, j0 + 1, ch), at(i0 + 1, j0 + 1, ch), tx), ty);
-          let a = 0;
-          if (c >= 0.98) a = 1;
-          else if (c > 0.03) {
-            const n = vnoise(x * 1.9, y * 1.9, seed) * 0.65 + vnoise(x * 5.3, y * 5.3, seed + 1) * 0.35;
-            a = clamp((c + (n - 0.5) * 0.62 + 0.1 - 0.44) / 0.12, 0, 1);
-          }
-          const k = (py * W * MR + px) * 4;
-          d[k] = d[k + 1] = d[k + 2] = 255;
-          d[k + 3] = a * 255;
-        }
-      }
-      g.putImageData(img, 0, 0);
-      masks[ch] = cv;
-    }
-    return masks;
+    return organicMasks(this.level);
   }
 
   invalidate() {
+    for (const c of this.chunks) c?.close?.();
     this.chunks.fill(null);
     this.masks = this.buildMasks();
+    if (this.gorge) this.gorge.masks = this.masks;
+    this.setWaterworks();
   }
 
   /** The level changed within a rectangle of tiles: repaint only the chunks that can show it. */
   update(level, lights, props, i0, j0, i1, j1, groundChanged) {
+    const sceneryChanged = JSON.stringify(this.level.json.scenery) !== JSON.stringify(level.json.scenery);
+    const railChanged = this.horizon?.rail && (groundChanged || sceneryChanged);
     this.level = level;
     this.lights = lights;
     this.props = props;
     this.theme = THEMES[level.json.theme] || THEMES.city;
-    if (groundChanged) this.masks = this.buildMasks();
-    const m = 7; // shadows and light reach this far
+    this.wet = rains(level.json); // puddles only where it rains
+    if (railChanged) {
+      this.setHorizon();
+      this.invalidate();
+      return;
+    }
+    if (groundChanged) {
+      if (this.horizon && (i0 <= 0 || j0 <= 0 || i1 >= level.W - 1 || j1 >= level.H - 1)) {
+        this.setHorizon();
+        this.invalidate();
+        return;
+      }
+      this.masks = this.buildMasks();
+      if (this.gorge) {
+        this.gorge.level = level;
+        this.gorge.masks = this.masks;
+      }
+    }
+    if (sceneryChanged || groundChanged) this.setWaterworks();
+    const m = level.json.theme === 'rural' || portLayout(level, this.assets) ? 20 : 7; // include long potroom shadows on repaint
     const xs = [];
     const ys = [];
     for (const [x, y] of [[i0 - m, j0 - m], [i1 + m, j0 - m], [i0 - m, j1 + m], [i1 + m, j1 + m]]) {
@@ -121,19 +153,34 @@ export class Ground {
     const c1 = clamp(Math.floor((Math.max(...xs) - this.x0) / CS), 0, this.cols - 1);
     const r0 = clamp(Math.floor((Math.min(...ys) - this.y0) / CS), 0, this.rows - 1);
     const r1 = clamp(Math.floor((Math.max(...ys) - this.y0) / CS), 0, this.rows - 1);
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) this.chunks[r * this.cols + c] = null;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const k = r * this.cols + c;
+      this.chunks[k]?.close?.();
+      this.chunks[k] = null;
+    }
   }
 
   buildChunk(cx, cy) {
     const { W, H, json } = this.level;
+    const port = portLayout(this.level, this.assets);
     const S = this.scale;
     const n = CS * S;
-    const cv = makeCanvas(n, n);
-    const g = cv.getContext('2d');
+    let cv = this.horizon && typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(n, n) : makeCanvas(n, n);
+    let g = cv.getContext('2d');
     const ox = this.x0 + cx * CS;
     const oy = this.y0 + cy * CS;
-    const world = (ctx) => ctx.setTransform(HW * S, HH * S, -HW * S, HH * S, -ox * S, -oy * S);
-    const flat = (ctx) => ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const world = (ctx) => {
+      const s = ctx.canvas.width / CS;
+      ctx.setTransform(HW * s, HH * s, -HW * s, HH * s, -ox * s, -oy * s);
+    };
+    const flat = (ctx) => {
+      const s = ctx.canvas.width / n;
+      ctx.setTransform(s, 0, 0, s, 0, 0);
+    };
+    if (this.horizon) {
+      g.setTransform(S, 0, 0, S, -ox * S, -oy * S);
+      this.horizon.paint(g, { x0: ox, y0: oy, x1: ox + CS, y1: oy + CS });
+    }
 
     // Which tiles can show in this chunk.
     const cs = [fromIso(ox, oy), fromIso(ox + CS, oy), fromIso(ox, oy + CS), fromIso(ox + CS, oy + CS)];
@@ -142,7 +189,17 @@ export class Ground {
     const i1 = clamp(Math.ceil(Math.max(...cs.map((p) => p.x))) + pad, 0, W);
     const j0 = clamp(Math.floor(Math.min(...cs.map((p) => p.y))) - pad, 0, H);
     const j1 = clamp(Math.ceil(Math.max(...cs.map((p) => p.y))) + pad, 0, H);
-    if (i1 <= i0 || j1 <= j0) return cv;
+    const rail = this.horizon?.rail;
+    const railBed = () => {
+      g.setTransform(S, 0, 0, S, -ox * S, -oy * S);
+      rail.paint(g, { x0: ox, y0: oy, x1: ox + CS, y1: oy + CS });
+    };
+    if (i1 <= i0 || j1 <= j0) {
+      if (this.gorge) this.gorge.apply(g, { x0: ox, y0: oy, x1: ox + CS, y1: oy + CS }, S);
+      if (rail) railBed();
+      if (this.waterworks) cv = this.waterworks.bake(cv, ox, oy, CS);
+      return cv.transferToImageBitmap?.() || cv;
+    }
 
     // 1. Every tile with its own texture, hard-edged, in runs.
     world(g);
@@ -177,6 +234,20 @@ export class Ground {
       }
     }
 
+    // Underpaint the tidal edge so the sand mask can round a bank inward as
+    // well as creep out into the water. The walk grid keeps its exact outline.
+    // (A muddy shore gets the same wherever it is: its bank curves into its own tiles as well as out of them.)
+    const shores = !this.horizon && json.ground.some((row) => row.includes(';'));
+    if (this.horizon || shores) {
+      g.fillStyle = this.pattern('water');
+      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+        if (!GROUND[json.ground[j][i]]?.organic) continue;
+        if (shores && !GROUND[json.ground[j][i]].shore) continue;
+        if (json.ground[j - 1]?.[i] === 'w' || json.ground[j + 1]?.[i] === 'w' ||
+            json.ground[j][i - 1] === 'w' || json.ground[j][i + 1] === 'w') g.fillRect(i, j, 1, 1);
+      }
+    }
+
     // 2. Natural ground again, ragged, spilling over its neighbours.
     const sc = this.scratch;
     const order = [...organic].sort((a, b) => GROUND[a].organic - GROUND[b].organic);
@@ -193,12 +264,24 @@ export class Ground {
       g.drawImage(sc.canvas, 0, 0);
     }
 
+    // A river in a gorge: its far bank's cut face, and the water below the fields (see gorge.js).
+    if (this.gorge) this.gorge.apply(g, { x0: ox, y0: oy, x1: ox + CS, y1: oy + CS }, S);
+
+    if (json.theme === 'rural' && json.canal) {
+      world(g);
+      canalBed(g, json.canal, name => this.pattern(name));
+    }
+
     // Lift the whole ground a little: the art is painted for deep night.
     world(g);
     g.globalCompositeOperation = 'color-dodge';
     g.fillStyle = this.theme.lift;
     g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'source-over';
+
+    if (json.theme === 'rural' && !this.gorge && i0 < 7 && j0 < H * 0.71 + 5 && j1 > H * 0.71 - 5) {
+      moonReflection(g, this.level, this.assets.texture('rural_moonwake').img);
+    }
 
     // 3. Kerbs where pavement meets road, the water's edge, and puddles.
     world(g);
@@ -227,7 +310,7 @@ export class Ground {
             g.stroke();
           }
         }
-        if (ch === 'w') {
+        if (ch === 'w' && !canalTile(json.canal, i, j)) {
           for (const [ni, nj, ax, ay, bx, by] of sides) {
             const o = gr(ni, nj);
             if (!o || o === 'w' || GROUND[o].organic) continue;
@@ -239,7 +322,12 @@ export class Ground {
             g.stroke();
           }
         }
-        if (this.theme.puddles && (ch === '.' || ch === 'p' || ch === 'c') && hash2(i, j, 31) < this.theme.puddles) {
+        if (json.theme === 'rural') ruralMarkings(g, ch, i, j, gr, json.blocks[j][i]);
+        if (json.theme === 'desert') {
+          desertMarkings(g, ch, i, j, gr);
+          if (json.blocks[j][i] === 'U' && ch === 'k') monumentInlay(g, i + 1, j + 1);
+        }
+        if (this.wet && this.theme.puddles && (ch === '.' || ch === 'p' || ch === 'c') && hash2(i, j, 31) < this.theme.puddles) {
           const px = i + 0.2 + hash2(i, j, 32) * 0.6;
           const py = j + 0.2 + hash2(i, j, 33) * 0.6;
           for (let b = 0; b < 3; b++) {
@@ -259,6 +347,25 @@ export class Ground {
       }
     }
 
+    if (this.horizon) {
+      for (const p of this.props) {
+        if (!p.pad || p.x < i0 - 2 || p.x > i1 + 2 || p.y < j0 - 2 || p.y > j1 + 2) continue;
+        equipmentPad(g, p.x, p.y, p.pad, this.pattern('concrete'));
+      }
+    }
+
+    if (port) {
+      paintPortWorks(g, port, this.pattern('concrete'), i0, j0, i1, j1);
+      const {dock} = port;
+      if (dock && this.assets.props.port_lighter && dock.x+3 >= i0 && dock.x-8 <= i1 && dock.y+10 >= j0 && dock.y-1 <= j1) {
+        paintQuay(g, json, dock, this.pattern('concrete'));
+      }
+    }
+    if (rail) railBed();
+    if (this.waterworks) {
+      cv = this.waterworks.bake(cv, ox, oy, CS);
+      g = cv.getContext('2d');
+    }
     // 4. Shadows: every solid thing's footprint swept along the light.
     flat(sc);
     sc.globalCompositeOperation = 'source-over';
@@ -269,7 +376,8 @@ export class Ground {
     const lay = layoutBuildings(this.level);
     for (let j = Math.max(0, j0 - 5); j < j1; j++) {
       for (let i = i0; i < Math.min(W, i1 + 3); i++) {
-        const b = BLOCKS[json.blocks[j][i]];
+        if (port?.covered[j * W + i]) continue;
+        const b = json.theme === 'rural' ? blockAppearance(json.blocks[j][i], 'rural') : BLOCKS[json.blocks[j][i]];
         if (!b || b.shape !== 'box') continue;
         if (b.thin) {
           const m = walls.arms[j * W + i];
@@ -317,6 +425,22 @@ export class Ground {
         any = true;
       }
     }
+    if (this.horizon) {
+      // Project the keyed silhouettes towards the shaded side of the sprites.
+      // A palm's fronds and the space under a table survive in the shadow.
+      for (const p of this.props) {
+        if (p.x < i0 - 6 || p.x > i1 + 6 || p.y < j0 - 6 || p.y > j1 + 6) continue;
+        if (!p.img) continue;
+        sc.setTransform(S, 0, 0.48 * S, -0.24 * S, ((p.x - p.y) * HW - ox) * S, ((p.x + p.y) * HH - oy) * S);
+        sc.drawImage(p.img, -p.w / 2, -p.h * (1 + p.foot), p.w, p.h);
+      }
+      flat(sc);
+      sc.globalCompositeOperation = 'source-in';
+      sc.fillStyle = '#0c1422';
+      sc.fillRect(0, 0, n, n);
+      sc.globalCompositeOperation = 'source-over';
+      any = true;
+    }
     if (any) {
       flat(g);
       g.globalAlpha = this.theme.shadow;
@@ -353,11 +477,13 @@ export class Ground {
     }
     g.globalCompositeOperation = 'source-over';
     flat(g);
-    return cv;
+    return cv.transferToImageBitmap?.() || cv;
   }
 
   /** Draw the visible chunks. ctx is already in iso space. Builds at most `budget` new chunks. */
   draw(ctx, view, budget = 2) {
+    const initialBudget = budget;
+    if (this.horizon) this.horizon.drawOutside(ctx, view, this.x0, CS, this.cols, this.rows);
     const c0 = clamp(Math.floor((view.x0 - this.x0) / CS), 0, this.cols - 1);
     const c1 = clamp(Math.floor((view.x1 - this.x0) / CS), 0, this.cols - 1);
     const r0 = clamp(Math.floor((view.y0 - this.y0) / CS), 0, this.rows - 1);
@@ -378,7 +504,33 @@ export class Ground {
         ctx.drawImage(this.chunks[k], this.x0 + c * CS, this.y0 + r * CS, CS + 0.75, CS + 0.75);
       }
     }
+    this.waterworks?.drawExterior(ctx, view);
+    if (this.gorge) {
+      if (this.lastView && budget > 0 && budget === initialBudget) this.warmAhead(view, this.lastView);
+      this.lastView = view;
+    }
     return pending;
+  }
+
+  // A pan can expose a whole row of Retina chunks in one frame. On a frame
+  // with no visible builds, prepare at most one tile ahead of the camera.
+  warmAhead(view, previous) {
+    const dx = view.x0 - previous.x0, dy = view.y0 - previous.y0;
+    const speed = Math.max(Math.abs(dx), Math.abs(dy));
+    if (speed === 0 || speed >= CS / 2) return;
+    const lead = CS / 4;
+    const col = x => clamp(Math.floor((x - this.x0) / CS), 0, this.cols - 1);
+    const row = y => clamp(Math.floor((y - this.y0) / CS), 0, this.rows - 1);
+    const firstCol = col(view.x0 - (dx < 0 ? lead : 0));
+    const lastCol = col(view.x1 + (dx > 0 ? lead : 0));
+    const firstRow = row(view.y0 - (dy < 0 ? lead : 0));
+    const lastRow = row(view.y1 + (dy > 0 ? lead : 0));
+    for (let r = firstRow; r <= lastRow; r++) for (let c = firstCol; c <= lastCol; c++) {
+      const k = r * this.cols + c;
+      if (this.chunks[k]) continue;
+      this.chunks[k] = this.buildChunk(c, r);
+      return;
+    }
   }
 }
 

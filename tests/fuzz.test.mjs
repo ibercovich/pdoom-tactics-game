@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createWorld, step, command, saveState, loadState } from '../src/sim/world.js';
+import { squad } from '../src/sim/squad.js';
 import { ENEMY } from '../src/defs/units.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,8 +29,12 @@ function randomOrder(w, r) {
   const pick = (arr) => arr[Math.floor(r() * arr.length)];
   const near = () => ({ x: p.x + (r() - 0.5) * 24, y: p.y + (r() - 0.5) * 24 });
   const roll = r();
+  if (s.others.length && roll < 0.08) return {type: 'select', who: pick(s.others).who};
   if (roll < 0.34) return { type: 'move', ...near(), run: r() < 0.3 };
   if (roll < 0.42) return { type: 'crouch' };
+  // Whoever it is, his own skills: at anybody and anything, whether or not they are meant for it.
+  if (roll < 0.58 && s.enemies.length && p.who === 'jensen') return { type: pick(['charm', 'gift', 'throttle', 'update']), id: pick(s.enemies).id };
+  if (roll < 0.58 && p.who === 'daniel') return roll < 0.5 ? { type: pick(['slow', 'whistle']) } : { type: 'race', ...near() };
   if (roll < 0.52 && s.enemies.length) return { type: 'plug', id: pick(s.enemies).id };
   if (roll < 0.58 && s.enemies.length) return { type: 'emp', id: pick(s.enemies).id };
   if (roll < 0.68) return { type: 'clip', ...near() };
@@ -51,11 +56,15 @@ function checkSane(w, where) {
     const j = Math.floor(y);
     return i < 0 || j < 0 || i >= w.W || j >= w.H || w.block[j * w.W + i] === 1;
   };
-  const p = s.player;
-  assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.facing), `${where}: the player's position is not a number`);
-  assert.ok(!solid(p.x, p.y), `${where}: the player is inside something solid at ${p.x.toFixed(2)},${p.y.toFixed(2)}`);
+  for (const p of squad(s)) {
+    assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.facing), `${where}: invalid position for ${p.who}`);
+    assert.ok(!solid(p.x, p.y), `${where}: ${p.who} is inside something solid at ${p.x.toFixed(2)},${p.y.toFixed(2)}`);
+    assert.ok(Number.isFinite(p.leashT) && p.leashT >= 0 && p.ammo.gift >= 0 && p.ammo.emp >= 0, `${where}: invalid leash or inventory for ${p.who}`);
+    if (p.handler) assert.ok(!solid(p.handler.x, p.handler.y), `${where}: the handler is inside something solid`);
+  }
   for (const e of s.enemies) {
     assert.ok(Number.isFinite(e.x) && Number.isFinite(e.y) && Number.isFinite(e.look) && Number.isFinite(e.detect), `${where}: ${e.id} has a number that is not a number`);
+    assert.ok(Number.isFinite(e.throttleT) && Number.isFinite(e.snapT), `${where}: ${e.id} has a timer that is not a number`);
     if (!ENEMY[e.kind].fixed && e.state !== 'off') assert.ok(!solid(e.x, e.y), `${where}: ${e.id} is inside something solid at ${e.x.toFixed(2)},${e.y.toFixed(2)}`);
   }
   for (const b of s.bodies) assert.ok(Number.isFinite(b.x) && Number.isFinite(b.y), `${where}: a body has no position`);
@@ -69,7 +78,7 @@ for (const id of ids) {
       const r = rng(seed * 7919);
       const w = createWorld(JSON.parse(JSON.stringify(json)));
       // Hard to kill, so the session goes on long enough to reach odd states.
-      w.state.player.hp = 1e9;
+      for (const p of squad(w.state)) p.hp = 1e9;
       let next = 0;
       for (let n = 0; n < 60 * 240 && w.state.status === 'playing'; n++) {
         if (w.state.t >= next) {
@@ -87,12 +96,14 @@ for (const id of ids) {
       // running must be back on its rounds: nobody left searching for ever,
       // standing lost somewhere, or stuck.
       if (w.state.status === 'playing') {
-        const p = w.state.player;
-        command(w, { type: 'stop' });
-        p.action = null;
-        p.intent = null;
-        p.path = null;
-        p.hp = 0; // nothing sees a figure with no health
+        for (const p of squad(w.state)) {
+          command(w, { type: 'select', who: p.who });
+          command(w, { type: 'stop' });
+          p.action = p.intent = p.path = null;
+          p.hp = 0;
+        }
+        // This part exercises two minutes of AI recovery, past the next model deadline.
+        if (json.transfer) w.state.flags[json.transfer.isolate] = true;
         w.state.items = w.state.items.filter((i) => i.type !== 'pad');
         for (let n = 0; n < 60 * 120; n++) {
           step(w);

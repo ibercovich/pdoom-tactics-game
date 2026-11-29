@@ -6,3 +6,6 @@ shots
 .env
 assets/voice/audition
 trailer/build
+dist
+.wrangler
+__pycache__/

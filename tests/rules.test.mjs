@@ -169,3 +169,89 @@ test('zones: several required flags, and "unless" so a twin hint fires once', ()
   run(w, 1, (ev) => ev.type === 'say' && said.push(ev.text));
   assert.deepEqual(said, ['twin', 'both']);
 });
+
+test('a door does not shut on somebody standing in it', () => {
+  // (Found by the random-order test, 2026-11-29: he closed a released door on himself and was inside a wall.)
+  const w = arena((json, set) => {
+    for (let j = 0; j < 14; j++) if (j !== 6) set(8, j, '#');
+    json.entities.push({ id: 'door', type: 'door', x: 8.5, y: 6.5, open: true });
+  });
+  const p = w.state.player;
+  const door = w.state.devices.find((d) => d.id === 'door');
+  p.x = 8.4;
+  p.y = 6.5;
+  assert.ok(command(w, { type: 'use', id: 'door' }));
+  run(w, 2);
+  assert.equal(door.open, true, 'it stays open while he is in the doorway');
+  assert.notEqual(w.block[6 * w.W + 8], 1);
+  // From beside it, it shuts as it always did.
+  p.x = 7.4;
+  assert.ok(command(w, { type: 'use', id: 'door' }));
+  run(w, 2);
+  assert.equal(door.open, false);
+  assert.ok(Math.floor(p.x) !== 8, 'and he is not in it');
+});
+
+test('a save made on another version of the level is refused, not loaded onto the wrong map', async () => {
+  const { saveState, loadState } = await import('../src/sim/world.js');
+  const { levelStamp } = await import('../src/sim/level.js');
+  const make = (edit) => arena((json, set) => {
+    json.entities.push(guard());
+    if (edit) edit(json, set);
+  });
+  const old = make();
+  old.state.player.x = 5.5;
+  const save = saveState(old);
+  // The same level takes it back.
+  loadState(make(), save);
+  // A wall now stands where he stood; a machine has been added; the mission is somebody else's.
+  assert.throws(() => loadState(make((json, set) => set(5, 6, '#')), save), /another version/);
+  assert.throws(() => loadState(make((json) => json.entities.push(guard({ id: 'h', y: 2.5 }))), save), /another version/);
+  assert.throws(() => loadState(make((json) => (json.entities[0].who = 'jensen')), save), /another version/);
+  // And the stamp a quick save carries changes with the map, the machines and the man, and with nothing else.
+  const a = old.level.json;
+  const b = JSON.parse(JSON.stringify(a));
+  b.title = 'Another name';
+  b.briefing = ['Other words.'];
+  assert.equal(levelStamp(a), levelStamp(b));
+  b.blocks[3] = '#' + b.blocks[3].slice(1);
+  assert.notEqual(levelStamp(a), levelStamp(b));
+});
+
+test('a machine with its power cut answers neither a noise nor an alarm', async () => {
+  // (A blind tester on mission 4, 2026-11-29: an escort stood down at a console went "ALERT ... hunt (no power)".)
+  const { emitNoise, raiseAlarm } = await import('../src/sim/ai.js');
+  const w = arena((json) => json.entities.push(guard({ x: 14.5, y: 10.5, facing: 0, group: 'escort' }), guard({ id: 'awake', x: 16.5, y: 3.5, facing: 0 })));
+  const [off, awake] = w.state.enemies;
+  off.disabled = true;
+  emitNoise(w, 12.5, 8.5, 10, 'emp');
+  raiseAlarm(w, 12.5, 8.5, awake);
+  emitNoise(w, 12.5, 8.5, 10, 'clank');
+  run(w, 3);
+  assert.equal(off.state, 'patrol', 'it stays as it was');
+  assert.equal(off.vigilant, false);
+  assert.ok(Math.hypot(off.x - 14.5, off.y - 10.5) < 0.1, 'and where it was');
+  assert.notEqual(awake.state, 'patrol', 'the one with power heard all of it');
+});
+
+test('a muddy shore is water to the rules: a lake can have an outline of its own without the level changing', async () => {
+  const { GROUND, BLOCKS } = await import('../src/defs/tiles.js');
+  const { parseLevel } = await import('../src/sim/level.js');
+  assert.equal(GROUND[';'].walk, false);
+  assert.ok(GROUND[';'].organic > 0, 'and it is drawn as bank, with a ragged edge');
+  // Mission 1's lake, with every shore tile (and the reeds on it) turned back to open water, has the same grids.
+  const fs = await import('node:fs');
+  const lake = JSON.parse(fs.readFileSync(new URL('../levels/stumbling-agents.json', import.meta.url), 'utf8'));
+  assert.ok(lake.ground.some((row) => row.includes(';')), 'mission 1 has a shore');
+  const pond = JSON.parse(JSON.stringify(lake));
+  pond.blocks = pond.blocks.map((row, j) => [...row].map((ch, i) => (lake.ground[j][i] === ';' && ch === 'r' ? ' ' : ch)).join(''));
+  pond.ground = pond.ground.map((row) => row.replaceAll(';', 'w'));
+  const a = parseLevel(lake);
+  const b = parseLevel(pond);
+  for (const k of ['walk', 'vis', 'hide']) assert.deepEqual([...a[k]], [...b[k]], k);
+  // Nothing stands on a shore but reeds, which block nothing.
+  for (let j = 0; j < lake.height; j++) for (let i = 0; i < lake.width; i++) {
+    if (lake.ground[j][i] === ';') assert.ok(lake.blocks[j][i] === ' ' || lake.blocks[j][i] === 'r', `${i},${j}`);
+  }
+  assert.ok(BLOCKS.r.walk && !BLOCKS.r.vis);
+});

@@ -9,6 +9,8 @@
     "test": "node --test tests/*.test.mjs",
     "level": "node tools/level.mjs",
     "sim": "node tools/sim.mjs",
-    "shot": "node tools/shot.mjs"
+    "shot": "node tools/shot.mjs",
+    "site": "node tools/site.mjs",
+    "deploy": "node tools/site.mjs && npx wrangler deploy"
   }
 }

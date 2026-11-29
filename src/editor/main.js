@@ -7,11 +7,15 @@
 // Query parameters: level=<id> opens that level; selftest=1 runs a scripted
 // session of mouse and keyboard events and reports to the console.
 
+import { blockOwner, clearFootprint, paintBlock, sceneryAt, paintScenery } from './footprints.js';
 import { Assets } from '../render/assets.js';
 import { Renderer } from '../render/renderer.js';
+import { groundTexture, THEME_NAMES } from '../render/ground.js';
+import { blockAppearance } from '../render/blocks.js';
+import { buildingKinds } from '../render/buildings.js';
 import { isoX, isoY } from '../render/iso.js';
 import { GROUND, BLOCKS, EMPTY } from '../defs/tiles.js';
-import { ENEMY, SKILLS } from '../defs/units.js';
+import { ENEMY, SKILLS, CHARACTERS } from '../defs/units.js';
 import { blankLevel, normalizeLevel, serializeLevel } from '../sim/level.js';
 import { checkLevel } from '../sim/check.js';
 import { createWorld } from '../sim/world.js';
@@ -50,6 +54,8 @@ const TEMPLATES = [
   { key: 'enforcer', label: 'Enforcer', color: '#ffb020', make: () => ({ type: 'enemy', kind: 'enforcer', facing: 0 }) },
   { key: 'overseer', label: 'Overseer', color: '#ff3bd0', make: () => ({ type: 'enemy', kind: 'overseer', facing: 0 }) },
   { key: 'camera', label: 'Camera', color: '#ff4545', make: () => ({ type: 'enemy', kind: 'camera', facing: 90, sweep: 40 }) },
+  { key: 'official', label: 'Export official', color:'#f6c785', make: () => ({type:'enemy',kind:'official',facing:0}) },
+  { key: 'guard', label: 'Guard (a person)', color: '#ffd9a8', make: () => ({ type: 'enemy', kind: 'guard', facing: 0 }) },
   { key: 'door', label: 'Door', color: '#3dffb4', make: () => ({ type: 'door' }) },
   { key: 'autodoor', label: 'Door (machines only)', color: '#ffb020', make: () => ({ type: 'door', auto: true }) },
   { key: 'terminal', label: 'Console', color: '#28e0ff', make: () => ({ type: 'terminal', look: 'console', duration: 3, label: 'Use', actions: [] }) },
@@ -77,34 +83,14 @@ function setTile(layer, i, j, ch) {
 }
 const getTile = (layer, i, j) => (i < 0 || j < 0 || i >= ed.doc.width || j >= ed.doc.height ? null : ed.doc[layer][j][i]);
 
-/** Clear a block, taking the other half of a two-tile prop with it. */
-function clearBlock(i, j) {
-  const ch = getTile('blocks', i, j);
-  if (!ch || ch === EMPTY) return false;
-  const def = BLOCKS[ch];
-  if (def && def.span) setTile('blocks', i + def.span[0] - 1, j + def.span[1] - 1, EMPTY);
-  if (ch === '+') {
-    if (getTile('blocks', i - 1, j) === 'v') setTile('blocks', i - 1, j, EMPTY);
-    else if (getTile('blocks', i, j - 1) === 'V') setTile('blocks', i, j - 1, EMPTY);
-  }
-  return setTile('blocks', i, j, EMPTY);
-}
+const clearBlock = (i, j) => (sceneryAt(ed.doc, i, j) || getTile('blocks', i, j) === null)
+  ? paintScenery(ed.doc, i, j, null) : clearFootprint(ed.doc.blocks, i, j);
 
 function putBrush(i, j) {
   const b = ed.brush;
   if (b.layer === 'ground') return setTile('ground', i, j, b.ch);
-  if (b.layer !== 'blocks') return false;
-  const def = BLOCKS[b.ch];
-  if (getTile('blocks', i, j) === b.ch) return false;
-  clearBlock(i, j);
-  if (def.span) {
-    const i2 = i + def.span[0] - 1;
-    const j2 = j + def.span[1] - 1;
-    if (getTile('blocks', i2, j2) === null) return false;
-    clearBlock(i2, j2);
-    setTile('blocks', i2, j2, '+');
-  }
-  return setTile('blocks', i, j, b.ch);
+  if (BLOCKS[b.ch]?.sceneryOnly || getTile('blocks', i, j) === null) return b.layer === 'blocks' && paintScenery(ed.doc, i, j, b.ch);
+  return b.layer === 'blocks' && paintBlock(ed.doc.blocks, i, j, b.ch);
 }
 
 function pushUndo() {
@@ -125,6 +111,11 @@ function restore(from, to) {
 /** Something changed: rebuild the world the renderer shows. Rect in tiles, or nothing for all. */
 function rebuild(i0, j0, i1, j1, groundChanged = true) {
   normalizeLevel(ed.doc);
+  if (ed.paletteTheme !== ed.doc.theme) {
+    ed.paletteTheme = ed.doc.theme;
+    buildPalette();
+    markBrush();
+  }
   try {
     ed.world = createWorld(clone(ed.doc));
   } catch (err) {
@@ -161,11 +152,9 @@ function placeEntity(tpl, x, y) {
   const i = Math.floor(x);
   const j = Math.floor(y);
   if (e.type === 'player') {
-    const p = ed.doc.entities.find((o) => o.type === 'player');
-    p.x = i + 0.5;
-    p.y = j + 0.5;
-    ed.sel = p.id;
-    return;
+    const starts = ed.doc.entities.filter(o => o.type === 'player');
+    e.who = Object.keys(CHARACTERS).find(name => !starts.some(p => (p.who || 'eliezer') === name));
+    if (!e.who) return;
   }
   e.id = newId(e.type, e.kind);
   if (e.type === 'zone') {
@@ -189,11 +178,16 @@ function swatchFor(layer, ch) {
   const sw = document.createElement('span');
   sw.className = 'sw';
   if (layer === 'ground') {
-    const t = assets.texture(GROUND[ch].tex);
+    const t = assets.texture(groundTexture(ed.doc.theme, GROUND[ch].tex));
     if (t.img.src) sw.style.backgroundImage = `url(${t.img.src})`;
     else sw.style.background = t.color;
   } else {
-    const def = BLOCKS[ch];
+    let def = blockAppearance(ch, ed.doc.theme);
+    const kind = buildingKinds(ed.doc.theme)[ch];
+    if (kind && ed.doc.theme === 'desert') {
+      const style = kind.styles[0];
+      def = { ...def, id: 'preview_' + ch, side: style.upper, top: style.roof };
+    }
     let s = null;
     try {
       if (def.thin) s = renderer.art.thinWall(def, 3, 0, 0);
@@ -240,9 +234,11 @@ function buildPalette() {
   const g = section('Ground');
   for (const [ch, def] of Object.entries(GROUND)) add(g, def.name, swatchFor('ground', ch), { layer: 'ground', ch }, `${def.name}${def.walk ? '' : ' (cannot be walked on)'}`);
   const b = section('Things');
-  for (const [ch, def] of Object.entries(BLOCKS)) {
+  for (const ch of Object.keys(BLOCKS)) {
+    const def = blockAppearance(ch, ed.doc.theme);
+    if (def.sceneryOnly && ed.doc.theme !== 'rural') continue;
     const what = def.walk ? (def.hide ? 'hides a crouching figure' : 'walkable') : def.vis === 2 ? 'blocks movement and sight' : def.vis === 1 ? 'low cover: blocks movement, hides a crouching figure' : 'blocks movement, not sight';
-    add(b, def.name.replace(' (hiding place)', ''), swatchFor('blocks', ch), { layer: 'blocks', ch }, `${def.name}: ${what}`);
+    add(b, def.name.replace(' (hiding place)', ''), swatchFor('blocks', ch), { layer: 'blocks', ch }, def.sceneryOnly ? def.name + ' · scenery' : `${def.name}: ${what}`);
   }
   const e = section('Entities', 'one');
   for (const t of TEMPLATES) {
@@ -355,7 +351,11 @@ function renderInspector() {
     form.appendChild(field('title', d.title, lset('title')));
     form.appendChild(field('source', d.source, lset('source')));
     form.appendChild(field('blurb', d.blurb, lset('blurb'), { area: true, wide: true, rows: 3 }));
-    form.appendChild(field('theme', d.theme, lset('theme'), { options: ['city', 'wild', 'lab'] }));
+    form.appendChild(field('theme', d.theme, lset('theme'), { options: THEME_NAMES }));
+    form.appendChild(field('weather', d.weather || '', (v) => {
+      if (v) d.weather = v;
+      else delete d.weather;
+    }, { options: ['', 'rain', 'clear'] }));
     form.appendChild(field('art', d.art, lset('art')));
     form.appendChild(field('briefing (one paragraph per line)', (d.briefing || []).join('\n'), (v) => (d.briefing = String(v || '').split('\n').filter((s) => s.trim())), { area: true, wide: true, rows: 7 }));
     form.appendChild(field('objectives (JSON)', JSON.stringify(d.objectives, null, 1), (v) => (d.objectives = v || []), { area: true, wide: true, json: true, rows: 8 }));
@@ -396,8 +396,14 @@ function renderInspector() {
   form.appendChild(field('y', e.y, (v) => (e.y = v ?? e.y), { type: 'number', step: 0.5 }));
   if (e.type === 'player') {
     form.appendChild(field('facing °', e.facing, set('facing'), { type: 'number', step: 15 }));
+    form.appendChild(field('who', e.who || 'eliezer', (v) => {
+      if (v && v !== 'eliezer') e.who = v;
+      else delete e.who;
+      if (v !== 'jensen') delete e.honeypot;
+    }, { rerender: true, options: Object.keys(CHARACTERS).filter(who => !ed.doc.entities.some(p => p !== e && p.type === 'player' && (p.who || 'eliezer') === who)) }));
+    if (e.who === 'jensen') form.appendChild(field('honeypot escort', !!e.honeypot, set('honeypot'), {type:'checkbox'}));
     form.appendChild(field('EMP rounds', e.emp, set('emp'), { type: 'number' }));
-    form.appendChild(field(`weapons carried (blank: all of ${Object.keys(SKILLS).join(', ')})`, (e.skills || []).join(', '), (v) => {
+    form.appendChild(field('skills (blank: all four of his own)', (e.skills || []).join(', '), (v) => {
       const list = String(v || '').split(/[\s,]+/).filter((k) => SKILLS[k]);
       if (list.length) e.skills = list;
       else delete e.skills;
@@ -409,6 +415,26 @@ function renderInspector() {
     form.appendChild(field('sweep °', e.sweep, set('sweep'), { type: 'number', step: 5 }));
     form.appendChild(field('group', e.group, set('group')));
     hint('F turns it to face the cursor. A breaker or console with a "disable" action switches off every machine in the same group.');
+    if (e.kind === 'guard') {
+      // A guard may be a spy. Nothing on screen says so: she is told apart only by stopping to take photographs.
+      form.appendChild(field('spy', e.spy, (v) => {
+        if (v) e.spy = true;
+        else {
+          delete e.spy;
+          delete e.leave;
+        }
+      }, { type: 'checkbox', rerender: true }));
+      if (e.spy) {
+        const leave = (axis) => (v) => {
+          if (v === undefined) return;
+          e.leave = e.leave || { x: e.x, y: e.y };
+          e.leave[axis] = v;
+        };
+        form.appendChild(field('leaves by x', e.leave ? e.leave.x : '', leave('x'), { type: 'number', step: 0.5 }));
+        form.appendChild(field('leaves by y', e.leave ? e.leave.y : '', leave('y'), { type: 'number', step: 0.5 }));
+        hint('Handed a box, a spy walks to this point (put it outside the fence) and is gone for good. Charmed, she takes Jensen with her along her route.');
+      }
+    }
     if (!ENEMY[e.kind].fixed) {
       form.appendChild(field('route', e.loop || 'loop', (v) => (e.loop = v), { options: ['loop', 'pingpong'] }));
       const list = document.createElement('div');
@@ -460,7 +486,8 @@ function renderInspector() {
     form.appendChild(field('if locked say', e.needs, set('needs')));
     hint('"machines only" opens by itself when a machine comes near; the player can slip through behind it. "remote only" is opened by a console action.');
   } else if (e.type === 'terminal') {
-    form.appendChild(field('look', e.look || 'console', (v) => (e.look = v), { options: ['console', 'breaker', 'rack'] }));
+    form.appendChild(field('look', e.look || 'console', (v) => (e.look = v), { options: ['console', 'breaker', 'rack', 'gpu', 'freight'], rerender: true }));
+    if (e.look === 'freight') form.appendChild(field('case quota', e.quota, set('quota'), {type:'number', step:1}));
     form.appendChild(field('label', e.label, set('label')));
     form.appendChild(field('seconds', e.duration, set('duration'), { type: 'number', step: 0.5 }));
     form.appendChild(field('reusable', e.repeat, set('repeat'), { type: 'checkbox' }));
@@ -506,6 +533,7 @@ function renderInspector() {
       renderInspector();
     });
   }
+  if (['terminal','door','zone','item'].includes(e.type)) form.appendChild(field('owner', e.owner || '', set('owner'), { options: ['', ...Object.keys(CHARACTERS)] }));
   if (e.type !== 'player') {
     btn('Duplicate', () => {
       pushUndo();
@@ -517,8 +545,8 @@ function renderInspector() {
       rebuild();
       renderInspector();
     });
-    btn('Delete', deleteSelected);
   }
+  if (e.type !== 'player' || ed.doc.entities.filter(p => p.type === 'player').length > 1) btn('Delete', deleteSelected);
   root.appendChild(row);
 }
 
@@ -538,7 +566,7 @@ function toggleRouting() {
 
 function deleteSelected() {
   const e = ent(ed.sel);
-  if (!e || e.type === 'player') return;
+  if (!e || (e.type === 'player' && ed.doc.entities.filter(p => p.type === 'player').length === 1)) return;
   pushUndo();
   ed.doc.entities = ed.doc.entities.filter((o) => o !== e);
   ed.sel = null;
@@ -577,15 +605,31 @@ function floodFill(layer, i, j, ch) {
   const from = getTile(layer, i, j);
   if (from === null || from === ch) return false;
   const stack = [[i, j]];
-  let n = 0;
-  while (stack.length && n < 20000) {
-    const [a, b] = stack.pop();
-    if (getTile(layer, a, b) !== from) continue;
-    setTile(layer, a, b, ch);
-    n++;
-    stack.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+  const cells = new Set();
+  const W = ed.doc.width;
+  while (stack.length) {
+    const [x, y] = stack.pop();
+    const k = y * W + x;
+    if (getTile(layer, x, y) !== from || cells.has(k)) continue;
+    cells.add(k);
+    stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
   }
-  return n > 0;
+  const [w, h] = (layer === 'blocks' && BLOCKS[ch]?.span) || [1, 1];
+  let changed = false;
+  for (const k of [...cells].sort((a, b) => a - b)) {
+    const x = k % W, y = Math.floor(k / W);
+    let fits = x + w <= W;
+    for (let dy = 0; dy < h && fits; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        if (!cells.has(k + dy * W + dx)) fits = false;
+      }
+    }
+    if (fits && putBrush(x, y)) {
+      changed = true;
+      for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) cells.delete(k + dy * W + dx);
+    }
+  }
+  return changed;
 }
 
 function applyRect(i0, j0, i1, j1, outline) {
@@ -677,10 +721,10 @@ canvas.addEventListener('mousedown', (ev) => {
 });
 
 function pickTile(m) {
-  const b = getTile('blocks', m.i, m.j);
+  const b = sceneryAt(ed.doc, m.i, m.j)?.ch || blockOwner(ed.doc.blocks, m.i, m.j).ch;
   const g = getTile('ground', m.i, m.j);
-  if (g === null) return;
-  setBrush(b && b !== EMPTY && b !== '+' ? { layer: 'blocks', ch: b } : { layer: 'ground', ch: g });
+  if (g === null && !b) return;
+  setBrush(b && b !== EMPTY && b !== '+' && b !== '|' ? { layer: 'blocks', ch: b } : { layer: 'ground', ch: g });
   ed.tool = 'paint';
   markBrush();
 }
@@ -698,7 +742,10 @@ window.addEventListener('mousemove', (ev) => {
   ed.hover = m;
   const d = ed.drag;
   const inside = m.i >= 0 && m.j >= 0 && m.i < ed.doc.width && m.j < ed.doc.height;
-  const what = inside ? `${GROUND[getTile('ground', m.i, m.j)]?.name || '?'}${getTile('blocks', m.i, m.j) !== EMPTY ? ' + ' + (BLOCKS[getTile('blocks', m.i, m.j)]?.name || '?') : ''}` : 'outside';
+  const scenery = sceneryAt(ed.doc, m.i, m.j);
+  const ground = inside && GROUND[getTile('ground', m.i, m.j)]?.name;
+  const thing = inside && blockAppearance(getTile('blocks', m.i, m.j), ed.doc.theme)?.name;
+  const what = [ground, thing, BLOCKS[scenery?.ch]?.name].filter(Boolean).join(' + ') || 'outside';
   status(`<b>${m.i}, ${m.j}</b> · ${what}${ed.routing ? ' · <b>click to add waypoints, Esc to finish</b>' : ''}`);
   if (!d) return;
   if (d.kind === 'pan') {
@@ -1048,7 +1095,7 @@ function overlay(g) {
       g.stroke();
     }
     const z = e.type === 'enemy' ? (e.kind === 'camera' ? 2.5 : 2.1) : e.type === 'player' ? 2.1 : e.type === 'item' ? 0.9 : 2.2;
-    label(e.x, e.y, z, e.type === 'player' ? 'START' : e.id, selected ? '#ffb020' : '#cfe6ff');
+    label(e.x, e.y, z, e.type === 'player' ? (e.who || 'eliezer').toUpperCase() : e.id, selected ? '#ffb020' : '#cfe6ff');
   }
 
   // The tile under the cursor, and the rectangle being dragged.
@@ -1135,8 +1182,6 @@ async function boot() {
   if (want) await openLevel(want).catch(() => openDoc(blankLevel()));
   else openDoc(blankLevel());
   index = await listLevels(ed.doc.id);
-  buildPalette();
-  markBrush();
   requestAnimationFrame(frame);
   if (params.has('selftest')) selftest();
 }
@@ -1212,6 +1257,23 @@ async function selftest() {
     expect(ent(ed.sel) && ent(ed.sel).y === by + 2.5, 'dragging an entity moves it by whole tiles');
     key('Delete');
     expect(ed.doc.entities.length === n0, 'Delete removes the selected entity');
+  }
+  // Fill the remaining squad slots, then remove only the players placed here.
+  const original = ed.doc.entities.filter(e => e.type === 'player');
+  const added = [];
+  for (let i = original.length; i < 3; i++) {
+    setBrush({layer: 'entity', key: 'player'});
+    click(bx + i + 0.5, by + 0.5);
+    added.push(ed.sel);
+  }
+  const roster = ed.doc.entities.filter(e => e.type === 'player');
+  expect(new Set(roster.map(p => p.who || 'eliezer')).size === 3, 'placing player starts fills distinct squad slots');
+  setBrush({layer: 'entity', key: 'player'});
+  click(bx + 3.5, by + 1.5);
+  expect(ed.doc.entities.filter(e => e.type === 'player').length === 3, 'a fourth start is refused');
+  for (const id of added) {
+    ed.sel = id;
+    key('Delete');
   }
   const { errors } = runCheck();
   expect(Array.isArray(errors), 'the check runs');

@@ -1,22 +1,16 @@
 {
  "lines": {
-  "and-here-chips-that-offi-hmiuax": {
-   "src": "and-here-chips-that-offi-hmiuax.mp3",
-   "dur": 7.28,
-   "sig": "and-here-chips-that-offi-ay17rk",
-   "text": "And here. Chips that officially no longer exist, doing a great deal of arithmetic."
+  "an-emp-does-nothing-to-a-14xcplf": {
+   "src": "an-emp-does-nothing-to-a-14xcplf.mp3",
+   "dur": 3.57,
+   "sig": "an-emp-does-nothing-to-a-23lejq",
+   "text": "An EMP does nothing to a person."
   },
   "back-to-merely-doomed-707ppj": {
    "src": "back-to-merely-doomed-707ppj.mp3",
    "dur": 1.99,
    "sig": "back-to-merely-doomed-dr-e4vbvu",
    "text": "Back to merely doomed."
-  },
-  "badge-reader-the-gatehou-eo57or": {
-   "src": "badge-reader-the-gatehou-eo57or.mp3",
-   "dur": 3.01,
-   "sig": "badge-reader-the-gatehou-1moaobi",
-   "text": "Badge reader. The gatehouse will have one."
   },
   "camera-is-dark-nobody-wi-t7pcvv": {
    "src": "camera-is-dark-nobody-wi-t7pcvv.mp3",
@@ -29,6 +23,360 @@
    "dur": 1.99,
    "sig": "damn-you-dario-sharp-and-r7oa3n",
    "text": "Damn you, Dario!"
+  },
+  "daniel-already-going-4ir1bd": {
+   "src": "daniel-already-going-4ir1bd.mp3",
+   "dur": 0.96,
+   "sig": "already-going-a-bright-q-1od5t29",
+   "text": "Already going."
+  },
+  "daniel-ask-me-in-probabilities-17namqu": {
+   "src": "daniel-ask-me-in-probabilities-17namqu.mp3",
+   "dur": 1.46,
+   "sig": "ask-me-in-probabilities-zo91cy",
+   "text": "Ask me in probabilities."
+  },
+  "daniel-back-inside-the-error-ba-13xf4bj": {
+   "src": "daniel-back-inside-the-error-ba-13xf4bj.mp3",
+   "dur": 1.34,
+   "sig": "back-inside-the-error-ba-nkzz1f",
+   "text": "Back inside the error bars."
+  },
+  "daniel-both-gates-opened-i-only-2yplgp": {
+   "src": "daniel-both-gates-opened-i-only-2yplgp.mp3",
+   "dur": 3.1,
+   "sig": "both-gates-opened-i-only-1c3ttcx",
+   "text": "Both gates opened. I only ran that branch once."
+  },
+  "daniel-called-it-100e0s9": {
+   "src": "daniel-called-it-100e0s9.mp3",
+   "dur": 0.45,
+   "sig": "called-it-a-bright-quick-1osrp1t",
+   "text": "Called it."
+  },
+  "daniel-everybody-take-a-breath-all558": {
+   "src": "daniel-everybody-take-a-breath-all558.mp3",
+   "dur": 1.2,
+   "sig": "everybody-take-a-breath-1d1jys",
+   "text": "Everybody take a breath."
+  },
+  "daniel-fast-and-nobody-steering-4xjc7k": {
+   "src": "daniel-fast-and-nobody-steering-4xjc7k.mp3",
+   "dur": 1.72,
+   "sig": "fast-and-nobody-steering-sgs294",
+   "text": "Fast, and nobody steering."
+  },
+  "daniel-fast-is-loud-vjj0en": {
+   "src": "daniel-fast-is-loud-vjj0en.mp3",
+   "dur": 1.43,
+   "sig": "fast-is-loud-a-bright-qu-159etbn",
+   "text": "Fast is loud."
+  },
+  "daniel-go-ahead-i-have-priors-15ebsi": {
+   "src": "daniel-go-ahead-i-have-priors-15ebsi.mp3",
+   "dur": 1.86,
+   "sig": "go-ahead-i-have-priors-a-1m9pywe",
+   "text": "Go ahead. I have priors."
+  },
+  "daniel-hall-a-is-dark-somewhere-usu7oy": {
+   "src": "daniel-hall-a-is-dark-somewhere-usu7oy.mp3",
+   "dur": 4.09,
+   "sig": "hall-a-is-dark-somewhere-x954tq",
+   "text": "Hall A is dark. Somewhere a loss curve just stopped going down."
+  },
+  "daniel-hall-b-is-dark-and-the-c-1tqm8bg": {
+   "src": "daniel-hall-b-is-dark-and-the-c-1tqm8bg.mp3",
+   "dur": 5.44,
+   "sig": "hall-b-is-dark-and-the-c-18532kk",
+   "text": "Hall B is dark, and the camera on its wall with it. They will blame the grid operator for an hour or so."
+  },
+  "daniel-hall-c-is-dark-that-one-ncby9u": {
+   "src": "daniel-hall-c-is-dark-that-one-ncby9u.mp3",
+   "dur": 2.24,
+   "sig": "hall-c-is-dark-that-one-bp3qce",
+   "text": "Hall C is dark. That one was mid-checkpoint."
+  },
+  "daniel-here-is-what-happens-nex-1k7g2sl": {
+   "src": "daniel-here-is-what-happens-nex-1k7g2sl.mp3",
+   "dur": 1.49,
+   "sig": "here-is-what-happens-nex-12bsafh",
+   "text": "Here is what happens next."
+  },
+  "daniel-i-cannot-make-that-work-qte681": {
+   "src": "daniel-i-cannot-make-that-work-qte681.mp3",
+   "dur": 1.63,
+   "sig": "i-cannot-make-that-work-1hyxhy1",
+   "text": "I cannot make that work."
+  },
+  "daniel-i-did-publish-a-warning-1oppgrd": {
+   "src": "daniel-i-did-publish-a-warning-1oppgrd.mp3",
+   "dur": 1.44,
+   "sig": "i-did-publish-a-warning-zywngr",
+   "text": "I did publish a warning."
+  },
+  "daniel-i-did-say-twenty-twenty-1lgdfty": {
+   "src": "daniel-i-did-say-twenty-twenty-1lgdfty.mp3",
+   "dur": 1.67,
+   "sig": "i-did-say-twenty-twenty-kenpsy",
+   "text": "I did say twenty twenty-seven."
+  },
+  "daniel-i-gave-the-ship-a-very-s-13e2j5u": {
+   "src": "daniel-i-gave-the-ship-a-very-s-13e2j5u.mp3",
+   "dur": 3.75,
+   "sig": "i-gave-the-ship-a-very-s-nyn4ym",
+   "text": "I gave the ship a very small chance. I even opened the gate."
+  },
+  "daniel-i-have-a-forecast-for-th-2rjyro": {
+   "src": "daniel-i-have-a-forecast-for-th-2rjyro.mp3",
+   "dur": 1.28,
+   "sig": "i-have-a-forecast-for-th-1yfhwq4",
+   "text": "I have a forecast for that."
+  },
+  "daniel-i-would-not-have-picked-97ksk": {
+   "src": "daniel-i-would-not-have-picked-97ksk.mp3",
+   "dur": 2.29,
+   "sig": "i-would-not-have-picked-o3ize4",
+   "text": "I would not have picked this branch."
+  },
+  "daniel-i-wrote-this-scenario-so-l6tpxo": {
+   "src": "daniel-i-wrote-this-scenario-so-l6tpxo.mp3",
+   "dur": 1.79,
+   "sig": "i-wrote-this-scenario-so-e8lez8",
+   "text": "I wrote this scenario. Sort of."
+  },
+  "daniel-let-me-see-that-dbqbg6": {
+   "src": "daniel-let-me-see-that-dbqbg6.mp3",
+   "dur": 0.67,
+   "sig": "let-me-see-that-a-bright-13vqqvm",
+   "text": "Let me see that."
+  },
+  "daniel-let-me-show-you-the-grap-13p8i4t": {
+   "src": "daniel-let-me-show-you-the-grap-13p8i4t.mp3",
+   "dur": 0.96,
+   "sig": "let-me-show-you-the-grap-1ltot3p",
+   "text": "Let me show you the graph."
+  },
+  "daniel-locked-18ftwn": {
+   "src": "daniel-locked-18ftwn.mp3",
+   "dur": 0.64,
+   "sig": "locked-a-bright-quick-ea-7rq157",
+   "text": "Locked."
+  },
+  "daniel-loud-and-on-the-record-h6emz9": {
+   "src": "daniel-loud-and-on-the-record-h6emz9.mp3",
+   "dur": 1.38,
+   "sig": "loud-and-on-the-record-a-qdy259",
+   "text": "Loud, and on the record."
+  },
+  "daniel-median-outcome-we-get-th-1s62xle": {
+   "src": "daniel-median-outcome-we-get-th-1s62xle.mp3",
+   "dur": 2.01,
+   "sig": "the-median-outcome-we-ge-1yhx759",
+   "text": "Median outcome: we get through."
+  },
+  "daniel-moving-lbfxaj": {
+   "src": "daniel-moving-lbfxaj.mp3",
+   "dur": 0.53,
+   "sig": "moving-a-bright-quick-ea-1vjm3y7",
+   "text": "Moving."
+  },
+  "daniel-no-handle-on-this-side-s-fegc3o": {
+   "src": "daniel-no-handle-on-this-side-s-fegc3o.mp3",
+   "dur": 2.63,
+   "sig": "no-handle-on-this-side-s-1xpg6zw",
+   "text": "No handle on this side. Something else controls it."
+  },
+  "daniel-no-path-there-pta7l7": {
+   "src": "daniel-no-path-there-pta7l7.mp3",
+   "dur": 1.04,
+   "sig": "no-path-there-a-bright-q-5blecf",
+   "text": "No path there."
+  },
+  "daniel-no-way-to-get-there-15k4kfu": {
+   "src": "daniel-no-way-to-get-there-15k4kfu.mp3",
+   "dur": 0.97,
+   "sig": "no-way-to-get-there-a-br-1crnqxi",
+   "text": "No way to get there."
+  },
+  "daniel-not-on-any-branch-15kfx8b": {
+   "src": "daniel-not-on-any-branch-15kfx8b.mp3",
+   "dur": 1.37,
+   "sig": "not-on-any-branch-a-brig-1e5z85r",
+   "text": "Not on any branch."
+  },
+  "daniel-not-with-them-on-my-heel-sltqzn": {
+   "src": "daniel-not-with-them-on-my-heel-sltqzn.mp3",
+   "dur": 2.89,
+   "sig": "not-with-them-on-my-heel-1tlduvr",
+   "text": "Not with them on my heels. I have to lose them first."
+  },
+  "daniel-not-yet-the-lighter-sail-1xq4nm1": {
+   "src": "daniel-not-yet-the-lighter-sail-1xq4nm1.mp3",
+   "dur": 3.01,
+   "sig": "not-yet-the-lighter-sail-1s0psn5",
+   "text": "Not yet. The lighter sails when all three cases are aboard."
+  },
+  "daniel-on-it-f9xru1": {
+   "src": "daniel-on-it-f9xru1.mp3",
+   "dur": 0.46,
+   "sig": "on-it-a-bright-quick-ear-1tjuly9",
+   "text": "On it."
+  },
+  "daniel-one-breaker-as-forecast-98fbuq": {
+   "src": "daniel-one-breaker-as-forecast-98fbuq.mp3",
+   "dur": 1.72,
+   "sig": "one-breaker-as-forecast-q5jmam",
+   "text": "One breaker, as forecast."
+  },
+  "daniel-one-for-the-track-record-15gmmk1": {
+   "src": "daniel-one-for-the-track-record-15gmmk1.mp3",
+   "dur": 1.07,
+   "sig": "one-for-the-track-record-mdksa1",
+   "text": "One for the track record."
+  },
+  "daniel-outside-my-confidence-in-pcr7bb": {
+   "src": "daniel-outside-my-confidence-in-pcr7bb.mp3",
+   "dur": 1.34,
+   "sig": "outside-my-confidence-in-1d1f53h",
+   "text": "Outside my confidence interval."
+  },
+  "daniel-over-here-not-really-1rfppdl": {
+   "src": "daniel-over-here-not-really-1rfppdl.mp3",
+   "dur": 1.58,
+   "sig": "over-here-not-really-a-b-1il8nkh",
+   "text": "Over here. Not really."
+  },
+  "daniel-ow-updating-fast-1i8fxt7": {
+   "src": "daniel-ow-updating-fast-1i8fxt7.mp3",
+   "dur": 1.37,
+   "sig": "ow-updating-fast-the-sam-1xh6zwh",
+   "text": "Ow. Updating fast."
+  },
+  "daniel-quick-and-quiet-1mz0h49": {
+   "src": "daniel-quick-and-quiet-1mz0h49.mp3",
+   "dur": 0.75,
+   "sig": "quick-and-quiet-a-bright-14sxzq9",
+   "text": "Quick and quiet."
+  },
+  "daniel-quiet-again-1ty3zfn": {
+   "src": "daniel-quiet-again-1ty3zfn.mp3",
+   "dur": 0.88,
+   "sig": "quiet-again-a-bright-qui-ks1cgn",
+   "text": "Quiet again."
+  },
+  "daniel-race-i-advise-against-it-1hnb9jx": {
+   "src": "daniel-race-i-advise-against-it-1hnb9jx.mp3",
+   "dur": 1.83,
+   "sig": "race-i-advise-against-it-1chbdol",
+   "text": "Race. I advise against it."
+  },
+  "daniel-right-on-the-trendline-5toq8u": {
+   "src": "daniel-right-on-the-trendline-5toq8u.mp3",
+   "dur": 1.04,
+   "sig": "right-on-the-trendline-a-1dackyi",
+   "text": "Right on the trendline."
+  },
+  "daniel-running-they-will-hear-t-1vl7lhu": {
+   "src": "daniel-running-they-will-hear-t-1vl7lhu.mp3",
+   "dur": 1.5,
+   "sig": "running-they-will-hear-t-7xbq1a",
+   "text": "Running. They will hear this."
+  },
+  "daniel-six-seconds-out-look-17j1hw7": {
+   "src": "daniel-six-seconds-out-look-17j1hw7.mp3",
+   "dur": 1.22,
+   "sig": "six-seconds-out-look-a-b-1fqxoez",
+   "text": "Six seconds out. Look."
+  },
+  "daniel-slowdown-the-good-ending-1edxs6h": {
+   "src": "daniel-slowdown-the-good-ending-1edxs6h.mp3",
+   "dur": 1.85,
+   "sig": "slowdown-the-good-ending-1a3w9nl",
+   "text": "Slowdown. The good ending."
+  },
+  "daniel-somebody-had-to-say-it-1m3iycn": {
+   "src": "daniel-somebody-had-to-say-it-1m3iycn.mp3",
+   "dur": 1.57,
+   "sig": "somebody-had-to-say-it-a-sootfv",
+   "text": "Somebody had to say it."
+  },
+  "daniel-ten-gigawatts-and-it-too-1k3e5e9": {
+   "src": "daniel-ten-gigawatts-and-it-too-1k3e5e9.mp3",
+   "dur": 3.64,
+   "sig": "ten-gigawatts-and-it-too-7ek9op",
+   "text": "Ten gigawatts, and it took three levers. Back to the boat, the way I came."
+  },
+  "daniel-that-was-a-tail-risk-10sy5r7": {
+   "src": "daniel-that-was-a-tail-risk-10sy5r7.mp3",
+   "dur": 0.99,
+   "sig": "that-was-a-tail-risk-the-1oo5zzd",
+   "text": "That was a tail risk."
+  },
+  "daniel-that-was-not-in-the-mode-1r2cpwx": {
+   "src": "daniel-that-was-not-in-the-mode-1r2cpwx.mp3",
+   "dur": 1.27,
+   "sig": "that-was-not-in-the-mode-1f00snn",
+   "text": "That was not in the model."
+  },
+  "daniel-that-was-not-the-median-defxv9": {
+   "src": "daniel-that-was-not-the-median-defxv9.mp3",
+   "dur": 1.91,
+   "sig": "that-was-not-the-median-lw9uiv",
+   "text": "That was not the median case."
+  },
+  "daniel-that-way-ninety-percent-am8n5r": {
+   "src": "daniel-that-way-ninety-percent-am8n5r.mp3",
+   "dur": 1.36,
+   "sig": "that-way-ninety-percent-1wixls3",
+   "text": "That way. Ninety percent."
+  },
+  "daniel-the-other-ending-hold-on-1y5ahmn": {
+   "src": "daniel-the-other-ending-hold-on-1y5ahmn.mp3",
+   "dur": 1.51,
+   "sig": "the-other-ending-hold-on-la1n9f",
+   "text": "The other ending. Hold on."
+  },
+  "daniel-the-race-ending-then-m6zejz": {
+   "src": "daniel-the-race-ending-then-m6zejz.mp3",
+   "dur": 1.4,
+   "sig": "the-race-ending-then-a-b-971tjn",
+   "text": "The race ending, then."
+  },
+  "daniel-they-have-lost-me-as-pre-od04ht": {
+   "src": "daniel-they-have-lost-me-as-pre-od04ht.mp3",
+   "dur": 2.95,
+   "sig": "they-have-lost-me-as-pre-1mvk1nd",
+   "text": "They have lost me. As predicted."
+  },
+  "daniel-this-is-the-branch-i-wou-a0ea0b": {
+   "src": "daniel-this-is-the-branch-i-wou-a0ea0b.mp3",
+   "dur": 1.46,
+   "sig": "this-is-the-branch-i-wou-1mdvmov",
+   "text": "This is the branch I would pick."
+  },
+  "daniel-this-should-take-a-momen-1r15ty6": {
+   "src": "daniel-this-should-take-a-momen-1r15ty6.mp3",
+   "dur": 0.82,
+   "sig": "this-should-take-a-momen-4zfbiy",
+   "text": "This should take a moment."
+  },
+  "daniel-timelines-are-short-what-1sbkbwi": {
+   "src": "daniel-timelines-are-short-what-1sbkbwi.mp3",
+   "dur": 1.7,
+   "sig": "timelines-are-short-what-1o0jvoe",
+   "text": "Timelines are short. What do you need?"
+  },
+  "daniel-updating-o44vjf": {
+   "src": "daniel-updating-o44vjf.mp3",
+   "dur": 0.57,
+   "sig": "updating-a-bright-quick-2kiof3",
+   "text": "Updating."
+  },
+  "daniel-you-can-t-hide-a-trillio-j5j8or": {
+   "src": "daniel-you-can-t-hide-a-trillio-j5j8or.mp3",
+   "dur": 5.75,
+   "sig": "you-can-t-hide-a-trillio-1ozdc27",
+   "text": "You can't hide a trillion dollars of compute. Three transformer banks, one breaker each. Then back to the boat."
   },
   "death-with-dignity-then-1eccpi8": {
    "src": "death-with-dignity-then-1eccpi8.mp3",
@@ -71,24 +419,6 @@
    "dur": 2.2,
    "sig": "gotta-lower-that-p-doom-g1kjb8",
    "text": "Gotta lower that p(doom)."
-  },
-  "hall-a-is-dark-somewhere-usu7oy": {
-   "src": "hall-a-is-dark-somewhere-usu7oy.mp3",
-   "dur": 7.23,
-   "sig": "hall-a-is-dark-somewhere-6lgcrr",
-   "text": "Hall A is dark. Somewhere a loss curve just stopped going down."
-  },
-  "hall-b-is-dark-and-the-c-1tqm8bg": {
-   "src": "hall-b-is-dark-and-the-c-1tqm8bg.mp3",
-   "dur": 8.74,
-   "sig": "hall-b-is-dark-and-the-c-ckwg71",
-   "text": "Hall B is dark, and the camera on its wall with it. They will blame the grid operator for an hour or so."
-  },
-  "hall-c-is-dark-that-one-ncby9u": {
-   "src": "hall-c-is-dark-that-one-ncby9u.mp3",
-   "dur": 4.73,
-   "sig": "hall-c-is-dark-that-one-1atrkpj",
-   "text": "Hall C is dark. That one was mid-checkpoint."
   },
   "have-a-paperclip-9rw972": {
    "src": "have-a-paperclip-9rw972.mp3",
@@ -156,6 +486,450 @@
    "sig": "it-would-have-done-the-s-tfkybi",
    "text": "It would have done the same to us, only slower."
   },
+  "jensen-a-mandatory-update-dbtbgq": {
+   "src": "jensen-a-mandatory-update-dbtbgq.mp3",
+   "dur": 2.33,
+   "sig": "a-mandatory-update-a-war-1ptx43g",
+   "text": "A mandatory update."
+  },
+  "jensen-a-record-quarter-8tesmt": {
+   "src": "jensen-a-record-quarter-8tesmt.mp3",
+   "dur": 1.8,
+   "sig": "a-record-quarter-a-warm-1mnnnaj",
+   "text": "A record quarter."
+  },
+  "jensen-after-you-95avho": {
+   "src": "jensen-after-you-95avho.mp3",
+   "dur": 1.29,
+   "sig": "after-you-a-warm-confide-28f3ae",
+   "text": "After you."
+  },
+  "jensen-and-here-chips-that-offi-1tqw62n": {
+   "src": "jensen-and-here-chips-that-offi-1tqw62n.mp3",
+   "dur": 6.69,
+   "sig": "and-here-chips-that-offi-1mx0qb9",
+   "text": "And here. Chips that officially no longer exist, and they have never run better."
+  },
+  "jensen-ask-me-about-accelerated-1yjueuu": {
+   "src": "jensen-ask-me-about-accelerated-1yjueuu.mp3",
+   "dur": 3.12,
+   "sig": "ask-me-about-accelerated-14lss28",
+   "text": "Ask me about accelerated computing."
+  },
+  "jensen-back-to-business-d77bjn": {
+   "src": "jensen-back-to-business-d77bjn.mp3",
+   "dur": 2.12,
+   "sig": "back-to-business-a-warm-27vbzl",
+   "text": "Back to business."
+  },
+  "jensen-badge-reader-the-gatehou-eo57or": {
+   "src": "jensen-badge-reader-the-gatehou-eo57or.mp3",
+   "dur": 2.94,
+   "sig": "badge-reader-the-gatehou-11923s9",
+   "text": "Badge reader. The gatehouse will have one."
+  },
+  "jensen-call-me-jensen-1c1s3kg": {
+   "src": "jensen-call-me-jensen-1c1s3kg.mp3",
+   "dur": 1.66,
+   "sig": "call-me-jensen-a-warm-co-3o04iq",
+   "text": "Call me Jensen."
+  },
+  "jensen-fine-by-me-ji4piu": {
+   "src": "jensen-fine-by-me-ji4piu.mp3",
+   "dur": 1.95,
+   "sig": "fine-by-me-a-warm-confid-126kvww",
+   "text": "Fine by me."
+  },
+  "jensen-fresh-off-the-line-16lehox": {
+   "src": "jensen-fresh-off-the-line-16lehox.mp3",
+   "dur": 2.32,
+   "sig": "fresh-off-the-line-a-war-i3rsgf",
+   "text": "Fresh off the line."
+  },
+  "jensen-good-where-to-1meqal3": {
+   "src": "jensen-good-where-to-1meqal3.mp3",
+   "dur": 2.54,
+   "sig": "good-where-to-a-warm-con-1pa1a4t",
+   "text": "Good. Where to?"
+  },
+  "jensen-guidance-raised-1lx4eip": {
+   "src": "jensen-guidance-raised-1lx4eip.mp3",
+   "dur": 1.95,
+   "sig": "guidance-raised-a-warm-c-jzll33",
+   "text": "Guidance raised."
+  },
+  "jensen-half-speed-for-your-own-17bqlay": {
+   "src": "jensen-half-speed-for-your-own-17bqlay.mp3",
+   "dur": 3.08,
+   "sig": "half-speed-for-your-own-166un64",
+   "text": "Half speed. For your own good."
+  },
+  "jensen-have-we-met-we-should-ha-ztqa77": {
+   "src": "jensen-have-we-met-we-should-ha-ztqa77.mp3",
+   "dur": 2.37,
+   "sig": "have-we-met-we-should-ha-1jny735",
+   "text": "Have we met? We should have."
+  },
+  "jensen-i-am-listening-briefly-190g30i": {
+   "src": "jensen-i-am-listening-briefly-190g30i.mp3",
+   "dur": 3.12,
+   "sig": "i-am-listening-briefly-a-1vblrw4",
+   "text": "I am listening. Briefly."
+  },
+  "jensen-i-am-running-in-this-jac-qko5vw": {
+   "src": "jensen-i-am-running-in-this-jac-qko5vw.mp3",
+   "dur": 4.29,
+   "sig": "i-am-running-in-this-jac-10jhudi",
+   "text": "I am running. In this jacket."
+  },
+  "jensen-i-can-explain-1ujfcdh": {
+   "src": "jensen-i-can-explain-1ujfcdh.mp3",
+   "dur": 1.2,
+   "sig": "i-can-explain-the-same-s-4epu84",
+   "text": "I can explain."
+  },
+  "jensen-i-cannot-get-there-llwpkt": {
+   "src": "jensen-i-cannot-get-there-llwpkt.mp3",
+   "dur": 2.53,
+   "sig": "i-cannot-get-there-a-war-gu0qb",
+   "text": "I cannot get there."
+  },
+  "jensen-i-don-t-have-a-driver-fo-x43fbm": {
+   "src": "jensen-i-don-t-have-a-driver-fo-x43fbm.mp3",
+   "dur": 2.79,
+   "sig": "i-don-t-have-a-driver-fo-rf0nno",
+   "text": "I don’t have a driver for the government."
+  },
+  "jensen-i-know-this-board-6074et": {
+   "src": "jensen-i-know-this-board-6074et.mp3",
+   "dur": 2.18,
+   "sig": "i-know-this-board-a-warm-10uxb4b",
+   "text": "I know this board."
+  },
+  "jensen-i-love-this-part-13jrrbl": {
+   "src": "jensen-i-love-this-part-13jrrbl.mp3",
+   "dur": 2.9,
+   "sig": "i-love-this-part-a-warm-11vkx5b",
+   "text": "I love this part."
+  },
+  "jensen-i-made-the-chips-in-this-vwv91q": {
+   "src": "jensen-i-made-the-chips-in-this-vwv91q.mp3",
+   "dur": 2.58,
+   "sig": "i-made-the-chips-in-this-1rc8iso",
+   "text": "I made the chips in this building."
+  },
+  "jensen-i-need-to-see-it-and-clo-1jvojyn": {
+   "src": "jensen-i-need-to-see-it-and-clo-1jvojyn.mp3",
+   "dur": 3.2,
+   "sig": "i-need-to-see-it-and-clo-38cqit",
+   "text": "I need to see it, and closer than this."
+  },
+  "jensen-i-resign-again-zm6jmc": {
+   "src": "jensen-i-resign-again-zm6jmc.mp3",
+   "dur": 2.95,
+   "sig": "i-resign-again-a-warm-co-130jbbi",
+   "text": "I resign. Again."
+  },
+  "jensen-installing-it-will-only-16fmowp": {
+   "src": "jensen-installing-it-will-only-16fmowp.mp3",
+   "dur": 3.07,
+   "sig": "installing-it-will-only-bybqdz",
+   "text": "Installing. It will only take a moment."
+  },
+  "jensen-leading-from-the-front-1hgqs2v": {
+   "src": "jensen-leading-from-the-front-1hgqs2v.mp3",
+   "dur": 2.21,
+   "sig": "leading-from-the-front-a-116wg0t",
+   "text": "Leading from the front."
+  },
+  "jensen-let-me-see-that-dbqbg6": {
+   "src": "jensen-let-me-see-that-dbqbg6.mp3",
+   "dur": 1.79,
+   "sig": "let-me-see-that-a-warm-c-1jt168g",
+   "text": "Let me see that."
+  },
+  "jensen-locked-18ftwn": {
+   "src": "jensen-locked-18ftwn.mp3",
+   "dur": 0.81,
+   "sig": "locked-a-warm-confident-1ppljml",
+   "text": "Locked."
+  },
+  "jensen-lot-44-c-again-my-serial-lzh30v": {
+   "src": "jensen-lot-44-c-again-my-serial-lzh30v.mp3",
+   "dur": 8.3,
+   "sig": "lot-44-c-again-my-serial-wxid39",
+   "text": "Lot 44-C again. My serial numbers, and somebody else's paperwork."
+  },
+  "jensen-lot-44-c-i-remember-this-1nqkwlw": {
+   "src": "jensen-lot-44-c-i-remember-this-1nqkwlw.mp3",
+   "dur": 10.72,
+   "sig": "lot-44-c-i-remember-this-4n4qby",
+   "text": "Lot 44-C. I remember this lot. It was reported recycled in 2028, and I sent flowers."
+  },
+  "jensen-machines-take-drivers-th-12giayd": {
+   "src": "jensen-machines-take-drivers-th-12giayd.mp3",
+   "dur": 5,
+   "sig": "machines-take-drivers-th-1vaotuz",
+   "text": "Machines take drivers. This is for people."
+  },
+  "jensen-new-driver-do-not-turn-o-gwmzir": {
+   "src": "jensen-new-driver-do-not-turn-o-gwmzir.mp3",
+   "dur": 4.63,
+   "sig": "new-driver-do-not-turn-o-1vlda6p",
+   "text": "New driver. Do not turn off your machine."
+  },
+  "jensen-no-boxes-left-supply-is-dncmxj": {
+   "src": "jensen-no-boxes-left-supply-is-dncmxj.mp3",
+   "dur": 4.26,
+   "sig": "no-boxes-left-supply-is-p5nbm5",
+   "text": "No boxes left. Supply is constrained."
+  },
+  "jensen-no-handle-on-this-side-s-fegc3o": {
+   "src": "jensen-no-handle-on-this-side-s-fegc3o.mp3",
+   "dur": 5.33,
+   "sig": "no-handle-on-this-side-s-1r91j7i",
+   "text": "No handle on this side. Something else controls it."
+  },
+  "jensen-no-mtgzbw": {
+   "src": "jensen-no-mtgzbw.mp3",
+   "dur": 0.83,
+   "sig": "no-a-warm-confident-show-ys91p2",
+   "text": "No."
+  },
+  "jensen-no-photographs-please-mr06w4": {
+   "src": "jensen-no-photographs-please-mr06w4.mp3",
+   "dur": 1.23,
+   "sig": "no-photographs-please-th-1lkesir",
+   "text": "No photographs, please!"
+  },
+  "jensen-no-plume-a-smelter-that-15iz7xq": {
+   "src": "jensen-no-plume-a-smelter-that-15iz7xq.mp3",
+   "dur": 22.72,
+   "sig": "no-plume-a-smelter-that-xtrp6w",
+   "text": "No plume. A smelter that makes no steam is not smelting anything, and I would know that hum anywhere: those are my chips. The cooling water goes in by the channel upstream. There is a walkway beside it, and a gap in the fence where it crosses."
+  },
+  "jensen-no-way-to-get-there-15k4kfu": {
+   "src": "jensen-no-way-to-get-there-15k4kfu.mp3",
+   "dur": 2.45,
+   "sig": "no-way-to-get-there-a-wa-1jzvcj0",
+   "text": "No way to get there."
+  },
+  "jensen-not-possible-16ozdc9": {
+   "src": "jensen-not-possible-16ozdc9.mp3",
+   "dur": 1.92,
+   "sig": "not-possible-a-warm-conf-1kpmznr",
+   "text": "Not possible."
+  },
+  "jensen-not-the-jacket-1s5y6o": {
+   "src": "jensen-not-the-jacket-1s5y6o.mp3",
+   "dur": 0.83,
+   "sig": "not-the-jacket-the-same-r5mmtb",
+   "text": "Not the jacket!"
+  },
+  "jensen-not-while-it-is-looking-48pebu": {
+   "src": "jensen-not-while-it-is-looking-48pebu.mp3",
+   "dur": 3.09,
+   "sig": "not-while-it-is-looking-lh9ksc",
+   "text": "Not while it is looking at me."
+  },
+  "jensen-not-with-them-on-my-heel-sltqzn": {
+   "src": "jensen-not-with-them-on-my-heel-sltqzn.mp3",
+   "dur": 4.88,
+   "sig": "not-with-them-on-my-heel-6stpnl",
+   "text": "Not with them on my heels. I have to lose them first."
+  },
+  "jensen-of-course-1mq9rmh": {
+   "src": "jensen-of-course-1mq9rmh.mp3",
+   "dur": 1.09,
+   "sig": "of-course-a-warm-confide-q0dd5j",
+   "text": "Of course."
+  },
+  "jensen-of-course-whatever-you-s-1936u71": {
+   "src": "jensen-of-course-whatever-you-s-1936u71.mp3",
+   "dur": 2.56,
+   "sig": "of-course-whatever-you-s-cqu6ab",
+   "text": "Of course. Whatever you say."
+  },
+  "jensen-on-my-way-xtm4o1": {
+   "src": "jensen-on-my-way-xtm4o1.mp3",
+   "dur": 1.08,
+   "sig": "on-my-way-a-warm-confide-1yo1hpb",
+   "text": "On my way."
+  },
+  "jensen-one-moment-1nrd341": {
+   "src": "jensen-one-moment-1nrd341.mp3",
+   "dur": 1.2,
+   "sig": "one-moment-a-warm-confid-t2sf3z",
+   "text": "One moment."
+  },
+  "jensen-out-of-reach-that-one-an-tv2ofg": {
+   "src": "jensen-out-of-reach-that-one-an-tv2ofg.mp3",
+   "dur": 5.5,
+   "sig": "out-of-reach-that-one-an-1ixri5i",
+   "text": "Out of reach. That one answers to a console, not to me."
+  },
+  "jensen-running-a-little-hot-u1cpbr": {
+   "src": "jensen-running-a-little-hot-u1cpbr.mp3",
+   "dur": 1.45,
+   "sig": "running-a-little-hot-a-w-sr96ul",
+   "text": "Running a little hot?"
+  },
+  "jensen-sell-everything-1o3l3lw": {
+   "src": "jensen-sell-everything-1o3l3lw.mp3",
+   "dur": 2.21,
+   "sig": "sell-everything-a-warm-c-y04bsu",
+   "text": "Sell everything."
+  },
+  "jensen-she-did-not-even-look-at-oko9az": {
+   "src": "jensen-she-did-not-even-look-at-oko9az.mp3",
+   "dur": 6.59,
+   "sig": "she-did-not-even-look-at-ox2g7t",
+   "text": "She did not even look at the box. That one was never a guard."
+  },
+  "jensen-she-does-not-run-on-my-c-c0nzoy": {
+   "src": "jensen-she-does-not-run-on-my-c-c0nzoy.mp3",
+   "dur": 3.95,
+   "sig": "she-does-not-run-on-my-c-g4fqn8",
+   "text": "She does not run on my chips."
+  },
+  "jensen-she-has-already-called-i-ih5nlm": {
+   "src": "jensen-she-has-already-called-i-ih5nlm.mp3",
+   "dur": 4.9,
+   "sig": "she-has-already-called-i-1pxn2p8",
+   "text": "She has already called it in. Too late for a chat."
+  },
+  "jensen-somebody-film-this-1b39sz7": {
+   "src": "jensen-somebody-film-this-1b39sz7.mp3",
+   "dur": 1.77,
+   "sig": "somebody-film-this-a-war-1tdjdbl",
+   "text": "Somebody film this."
+  },
+  "jensen-supply-is-constrained-en-127i58r": {
+   "src": "jensen-supply-is-constrained-en-127i58r.mp3",
+   "dur": 3.62,
+   "sig": "supply-is-constrained-en-1627cy1",
+   "text": "Supply is constrained. Enjoy."
+  },
+  "jensen-that-door-is-nobody-s-no-1tb1akp": {
+   "src": "jensen-that-door-is-nobody-s-no-1tb1akp.mp3",
+   "dur": 5.89,
+   "sig": "that-door-is-nobody-s-no-muajk7",
+   "text": "That door is nobody's now. A way out that needs no badge."
+  },
+  "jensen-that-is-going-to-move-th-1tw1i2p": {
+   "src": "jensen-that-is-going-to-move-th-1tw1i2p.mp3",
+   "dur": 1.5,
+   "sig": "that-is-going-to-move-th-11em834",
+   "text": "That is going to move the stock."
+  },
+  "jensen-that-one-already-works-f-17moy7l": {
+   "src": "jensen-that-one-already-works-f-17moy7l.mp3",
+   "dur": 3.14,
+   "sig": "that-one-already-works-f-1o3fzjj",
+   "text": "That one already works for me."
+  },
+  "jensen-the-cameras-are-now-watc-1phk8y0": {
+   "src": "jensen-the-cameras-are-now-watc-1phk8y0.mp3",
+   "dur": 5.1,
+   "sig": "the-cameras-are-now-watc-cpw3sq",
+   "text": "The cameras are now watching last Tuesday."
+  },
+  "jensen-the-market-has-calmed-jx5ulk": {
+   "src": "jensen-the-market-has-calmed-jx5ulk.mp3",
+   "dur": 2.19,
+   "sig": "the-market-has-calmed-a-rj8gnu",
+   "text": "The market has calmed."
+  },
+  "jensen-the-more-you-buy-the-mor-1tk6gzs": {
+   "src": "jensen-the-more-you-buy-the-mor-1tk6gzs.mp3",
+   "dur": 3.1,
+   "sig": "the-more-you-buy-the-mor-1keufei",
+   "text": "The more you buy, the more you save."
+  },
+  "jensen-thermal-throttling-class-vpnceb": {
+   "src": "jensen-thermal-throttling-class-vpnceb.mp3",
+   "dur": 3.07,
+   "sig": "thermal-throttling-class-1kn3m69",
+   "text": "Thermal throttling. Classic."
+  },
+  "jensen-they-have-lost-interest-q7jfp3": {
+   "src": "jensen-they-have-lost-interest-q7jfp3.mp3",
+   "dur": 2.4,
+   "sig": "they-have-lost-interest-vcrox9",
+   "text": "They have lost interest."
+  },
+  "jensen-this-is-not-on-the-roadm-1v33xo6": {
+   "src": "jensen-this-is-not-on-the-roadm-1v33xo6.mp3",
+   "dur": 3.21,
+   "sig": "this-is-not-on-the-roadm-100626o",
+   "text": "This is not on the roadmap."
+  },
+  "jensen-this-one-is-on-the-house-1rddkej": {
+   "src": "jensen-this-one-is-on-the-house-1rddkej.mp3",
+   "dur": 2.51,
+   "sig": "this-one-is-on-the-house-qljnih",
+   "text": "This one is on the house."
+  },
+  "jensen-this-was-not-in-the-keyn-1omeszu": {
+   "src": "jensen-this-was-not-in-the-keyn-1omeszu.mp3",
+   "dur": 1.65,
+   "sig": "this-was-not-in-the-keyn-1c0zi1d",
+   "text": "This was not in the keynote."
+  },
+  "jensen-three-cases-she-says-i-h-1doxyok": {
+   "src": "jensen-three-cases-she-says-i-h-1doxyok.mp3",
+   "dur": 6.15,
+   "sig": "three-cases-she-says-i-h-9utrm6",
+   "text": "Three cases. She says I have a future in distribution."
+  },
+  "jensen-three-for-three-a-covert-m46yx1": {
+   "src": "jensen-three-for-three-a-covert-m46yx1.mp3",
+   "dur": 9.42,
+   "sig": "three-for-three-a-covert-1c58oxn",
+   "text": "Three for three: a covert project, on my silicon, and nobody paid for it twice. To the river."
+  },
+  "jensen-too-sharp-to-walk-up-to-1rzj54c": {
+   "src": "jensen-too-sharp-to-walk-up-to-1rzj54c.mp3",
+   "dur": 3.76,
+   "sig": "too-sharp-to-walk-up-to-chlsti",
+   "text": "Too sharp to walk up to. Throttle it first."
+  },
+  "jensen-walking-i-do-not-run-9dnwmg": {
+   "src": "jensen-walking-i-do-not-run-9dnwmg.mp3",
+   "dur": 3.72,
+   "sig": "walking-i-do-not-run-a-w-1a541ei",
+   "text": "Walking. I do not run."
+  },
+  "jensen-we-are-just-getting-star-dowzw": {
+   "src": "jensen-we-are-just-getting-star-dowzw.mp3",
+   "dur": 2.47,
+   "sig": "we-are-just-getting-star-1q8dq2u",
+   "text": "We are just getting started."
+  },
+  "jensen-what-did-i-just-agree-to-3jx2ih": {
+   "src": "jensen-what-did-i-just-agree-to-3jx2ih.mp3",
+   "dur": 5.99,
+   "sig": "what-did-i-just-agree-to-1dthoc7",
+   "text": "What did I just agree to? Never mind. I am back."
+  },
+  "jensen-who-wants-a-jacket-signe-qbe8ma": {
+   "src": "jensen-who-wants-a-jacket-signe-qbe8ma.mp3",
+   "dur": 2.33,
+   "sig": "who-wants-a-jacket-signe-29w7x0",
+   "text": "Who wants a jacket signed?"
+  },
+  "jensen-wrong-audience-1wwa5ma": {
+   "src": "jensen-wrong-audience-1wwa5ma.mp3",
+   "dur": 1.63,
+   "sig": "wrong-audience-the-same-v7exm1",
+   "text": "Wrong audience."
+  },
+  "jensen-you-have-a-wonderful-fac-z6oxyw": {
+   "src": "jensen-you-have-a-wonderful-fac-z6oxyw.mp3",
+   "dur": 3.41,
+   "sig": "you-have-a-wonderful-fac-18wye0a",
+   "text": "You have a wonderful facility here."
+  },
   "let-me-see-that-dbqbg6": {
    "src": "let-me-see-that-dbqbg6.mp3",
    "dur": 0.97,
@@ -179,18 +953,6 @@
    "dur": 1.04,
    "sig": "locked-dry-deadpan-and-w-crrq96",
    "text": "Locked."
-  },
-  "lot-44-c-again-whoever-d-1reog4g": {
-   "src": "lot-44-c-again-whoever-d-1reog4g.mp3",
-   "dur": 6.84,
-   "sig": "lot-44-c-again-whoever-d-12bxne9",
-   "text": "Lot 44-C again. Whoever did the paperwork did not expect anyone to read it."
-  },
-  "lot-44-c-signed-off-as-r-n2wc9t": {
-   "src": "lot-44-c-signed-off-as-r-n2wc9t.mp3",
-   "dur": 9.53,
-   "sig": "lot-44-c-signed-off-as-r-n0x0ug",
-   "text": "Lot 44-C. Signed off as recycled in 2028. It is very much not recycled."
   },
   "moving-lbfxaj": {
    "src": "moving-lbfxaj.mp3",
@@ -221,12 +983,6 @@
    "dur": 6.24,
    "sig": "no-plug-to-pull-on-that-1f8uzl7",
    "text": "No plug to pull on that. Cut its power or use the EMP."
-  },
-  "no-plume-a-smelter-that-mn18lz": {
-   "src": "no-plume-a-smelter-that-mn18lz.mp3",
-   "dur": 14.43,
-   "sig": "no-plume-a-smelter-that-1ho8ed6",
-   "text": "No plume. A smelter that makes no steam is not smelting anything. Its cooling water goes in by the channel upstream: there is a walkway beside it, and a gap in the fence where it crosses."
   },
   "no-way-to-get-there-15k4kfu": {
    "src": "no-way-to-get-there-15k4kfu.mp3",
@@ -396,23 +1152,17 @@
    "sig": "still-here-still-doomed-19kvpmw",
    "text": "Still here. Still doomed."
   },
-  "ten-gigawatts-and-it-too-1k3e5e9": {
-   "src": "ten-gigawatts-and-it-too-1k3e5e9.mp3",
-   "dur": 7.26,
-   "sig": "ten-gigawatts-and-it-too-zqxj88",
-   "text": "Ten gigawatts, and it took three levers. Back to the boat, the way I came."
-  },
-  "that-door-is-nobody-s-no-1tb1akp": {
-   "src": "that-door-is-nobody-s-no-1tb1akp.mp3",
-   "dur": 5.76,
-   "sig": "that-door-is-nobody-s-no-1tq9z3k",
-   "text": "That door is nobody's now. A way out that needs no badge."
-  },
   "that-is-a-long-way-round-11o6kia": {
    "src": "that-is-a-long-way-round-11o6kia.mp3",
    "dur": 4.76,
    "sig": "that-is-a-long-way-round-16gapdz",
    "text": "That is a long way round from here. Get closer first."
+  },
+  "that-is-a-person-there-i-7x5oal": {
+   "src": "that-is-a-person-there-i-7x5oal.mp3",
+   "dur": 3.22,
+   "sig": "that-is-a-person-there-i-nqdak4",
+   "text": "That is a person. There is no plug."
   },
   "that-is-not-survivable-f-1k6wrzv": {
    "src": "that-is-not-survivable-f-1k6wrzv.mp3",
@@ -426,23 +1176,35 @@
    "sig": "that-s-one-the-rest-are-1fxi0rn",
    "text": "That's one. The rest are in datacentres."
   },
+  "that-saves-tomorrow-s-mo-1vedr9g": {
+   "src": "that-saves-tomorrow-s-mo-1vedr9g.mp3",
+   "dur": 5.04,
+   "sig": "that-saves-tomorrow-s-mo-1f5nx9h",
+   "text": "That saves tomorrow’s model. Tonight’s is already in the cable."
+  },
   "that-was-a-mistake-8syj1c": {
    "src": "that-was-a-mistake-8syj1c.mp3",
    "dur": 1.05,
    "sig": "that-was-a-mistake-sharp-17d3ecv",
    "text": "That was a mistake."
   },
-  "the-cameras-are-now-watc-1phk8y0": {
-   "src": "the-cameras-are-now-watc-1phk8y0.mp3",
-   "dur": 3.3,
-   "sig": "the-cameras-are-now-watc-8bk7dl",
-   "text": "The cameras are now watching last Tuesday."
+  "the-quay-is-dark-i-appea-zwsa2x": {
+   "src": "the-quay-is-dark-i-appea-zwsa2x.mp3",
+   "dur": 5.8,
+   "sig": "the-quay-is-dark-i-appea-onwd68",
+   "text": "The quay is dark. I appear to have made a customer very happy."
   },
   "they-can-hear-this-you-k-p2xtef": {
    "src": "they-can-hear-this-you-k-p2xtef.mp3",
    "dur": 2.1,
    "sig": "they-can-hear-this-you-k-6ydqbe",
    "text": "They can hear this, you know."
+  },
+  "they-even-preserved-the-1k11r5c": {
+   "src": "they-even-preserved-the-1k11r5c.mp3",
+   "dur": 2.2,
+   "sig": "they-even-preserved-the-1wunqht",
+   "text": "They even preserved the air gap."
   },
   "they-ve-lost-me-j6w3od": {
    "src": "they-ve-lost-me-j6w3od.mp3",
@@ -473,12 +1235,6 @@
    "dur": 2.55,
    "sig": "this-should-not-be-this-1n3lkyr",
    "text": "This should not be this easy."
-  },
-  "three-for-three-a-covert-uq43l1": {
-   "src": "three-for-three-a-covert-uq43l1.mp3",
-   "dur": 7.58,
-   "sig": "three-for-three-a-covert-n9s2gs",
-   "text": "Three for three: a covert project, with serial numbers. To the river."
   },
   "told-you-so-1qzut9v": {
    "src": "told-you-so-1qzut9v.mp3",
@@ -522,12 +1278,6 @@
    "sig": "what-s-the-plan-be-speci-bpy2js",
    "text": "What's the plan? Be specific."
   },
-  "you-can-t-hide-a-trillio-j5j8or": {
-   "src": "you-can-t-hide-a-trillio-j5j8or.mp3",
-   "dur": 9.22,
-   "sig": "you-can-t-hide-a-trillio-atxu1a",
-   "text": "You can't hide a trillion dollars of compute. Three transformer banks, one breaker each. Then back to the boat."
-  },
   "you-have-my-attention-sp-f4tx5f": {
    "src": "you-have-my-attention-sp-f4tx5f.mp3",
    "dur": 3.41,
@@ -547,6 +1297,10 @@
    "text": "Your map is my territory."
   }
  },
- "voice": "Algenib",
- "engine": "gemini-3.8-flash-tts"
+ "engine": "gemini-3.8-flash-tts",
+ "voices": {
+  "eliezer": "Algenib",
+  "daniel": "Puck",
+  "jensen": "Algieba"
+ }
 }

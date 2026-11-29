@@ -8,6 +8,7 @@
 const TAU = Math.PI * 2;
 
 export const STATE_COLOR = {
+  friendly: '#bcc1c6', // updated by Jensen: his for good
   calm: '#3dffb4',
   wary: '#ffd23d',
   alert: '#ff4545',
@@ -16,6 +17,7 @@ export const STATE_COLOR = {
 };
 
 export function stateTone(e) {
+  if (e.friendly) return 'friendly';
   if (e.state === 'looped') return 'loop';
   if (e.state === 'alert' || e.state === 'hunt') return 'alert';
   if (e.state === 'investigate' || e.state === 'distracted' || e.state === 'search' || e.detect > 0.05) return 'wary';
