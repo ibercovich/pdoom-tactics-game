@@ -11,7 +11,7 @@ import { drawEliezer, drawRobot, drawBody, drawCamera, drawSheet, shadow, screen
 import { coneShape } from '../sim/vision.js';
 import { ENEMY, SKILLS, charOf } from '../defs/units.js';
 import { isActive } from '../sim/ai.js';
-import { dist, hash2 } from '../sim/util.js';
+import { dist, hash2, hashStr } from '../sim/util.js';
 import { rains } from '../sim/level.js';
 import { isNightPort, berthGeometry, drawBerth, onCargo, drawPortInstrument, drawTransferBank, drawChainWheel } from './port.js';
 
@@ -19,6 +19,15 @@ const R2 = Math.SQRT2;
 const CONE_RGB = { friendly: '188,193,198', calm: '60,255,160', wary: '255,205,60', alert: '255,70,70', loop: '183,123,255' };
 const FIG = 1.3; // figures are drawn a little larger than life so they read
 const FONT = '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace';
+
+// The origin is at the feet. A small change in height lifts the shoulders,
+// while a slower sideways shift puts the figure's weight over the other foot.
+function idlePose(g, time, phase, machine = false) {
+  const beat = time * ((machine ? 1.3 : 1.65) + 0.06 * phase) + phase;
+  const lift = Math.sin(beat) * (machine ? 0.008 : 0.021);
+  const lean = Math.sin(beat * 0.59 + phase) * (machine ? 0.024 : 0.015);
+  g.transform(1, 0, lean, 1 + lift, 0, 0);
+}
 
 export class Renderer {
   constructor(canvas, assets) {
@@ -601,7 +610,10 @@ export class Renderer {
 
   unitAnim(id) {
     let a = this.anim.get(id);
-    if (!a) this.anim.set(id, (a = { k: 0 }));
+    if (!a) {
+      a = { k: 0, idlePhase: (hashStr(id) % 1024) * Math.PI / 512 };
+      this.anim.set(id, a);
+    }
     return a;
   }
 
@@ -616,8 +628,10 @@ export class Renderer {
     // Whoever the mission's man is has his own sheets; without them he borrows Eliezer's.
     const who = this.assets.chars[`${charOf(p).sheet}_walk_front`] ? charOf(p).sheet : 'eliezer';
     const base = a.k > 0.5 ? `${who}_sneak` : `${who}_walk`;
-    if (this.assets.chars[`${base}_front`]) {
-      shadow(g, 13);
+    const sheet = this.assets.chars[`${base}_front`];
+    shadow(g, sheet ? 13 : 10.5 * FIG);
+    if (!p.moving && !p.action && p.hp > 0 && p.hurtT <= 0) idlePose(g, time, a.idlePhase);
+    if (sheet) {
       const bob = act ? Math.sin(time * 14) * 0.8 : 0;
       g.translate(0, bob);
       a.h = drawSheet(g, this.assets.chars, base, a, f.fx, f.fy, p.walked * (a.k > 0.5 ? 5.2 : 4.4), p.moving);
@@ -681,9 +695,15 @@ export class Renderer {
       const a = this.unitAnim(e.id);
       // Guards come in two uniforms (which says nothing about which of them is a spy).
       const base = e.kind === 'overseer' ? 'overseer' : ENEMY[e.kind].human ? `${e.kind}_${e.look2 ? 'b' : 'a'}_walk` : `${e.kind}_walk`;
-      if (this.assets.chars[`${base}_front`]) {
+      const sheet = this.assets.chars[`${base}_front`];
+      const big = e.kind === 'enforcer';
+      shadow(g, sheet ? (big ? 17 : 12) : (big ? 13 : 10.5) * FIG);
+      const aiming = e.state === 'alert' && e.sees;
+      if (!e.moving && isActive(e) && !e.disabled && e.state !== 'looped' && e.kind !== 'overseer' && !aiming) {
+        idlePose(g, time, a.idlePhase, !K.human);
+      }
+      if (sheet) {
         const tone = e.state === 'dying' ? 'off' : stateTone(e);
-        shadow(g, e.kind === 'enforcer' ? 17 : 12);
         const hover = e.kind === 'overseer' ? -4 + Math.sin(time * 2.4 + e.x) * 2 : e.state === 'looped' ? Math.sin(time * 9) * 0.8 : 0;
         g.translate(0, hover);
         // Standing still, it faces where it is looking; walking, where it is going.
@@ -702,7 +722,7 @@ export class Renderer {
         a.h = ENEMY[e.kind].height * ZH * FIG;
         drawRobot(g, {
           kind: e.kind, fx: f.fx, fy: f.fy, lx: l.fx, ly: l.fy, walk: e.walked * 5.6, moving: e.moving,
-          tone: e.state === 'dying' ? 'off' : stateTone(e), aim: e.state === 'alert' && e.sees, loop: e.state === 'looped', t: time,
+          tone: e.state === 'dying' ? 'off' : stateTone(e), aim: aiming, loop: e.state === 'looped', t: time,
         });
       }
     }
@@ -842,7 +862,11 @@ export class Renderer {
         g.translate(isoX(h.x,h.y), isoY(h.x,h.y));
         shadow(g, 11);
         const sheet = q.o.crouch ? 'handler_sneak' : 'handler_walk';
-        if (this.assets.chars[sheet + '_front']) drawSheet(g,this.assets.chars,sheet,this.unitAnim('handler'),dir.fx,dir.fy,h.walked*4.4,q.o.moving);
+        if (this.assets.chars[sheet + '_front']) {
+          const anim = this.unitAnim('handler');
+          if (!q.o.moving) idlePose(g, time, anim.idlePhase);
+          drawSheet(g, this.assets.chars, sheet, anim, dir.fx, dir.fy, h.walked * 4.4, q.o.moving);
+        }
         g.restore();
       } else this.drawDevice(g, q.o, time, ui);
     };

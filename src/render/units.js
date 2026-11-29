@@ -85,7 +85,6 @@ export function drawEliezer(g, o) {
   const coatLit = o.hurt > 0 ? '#7a323c' : '#343d4d';
   const px = -fy; // screen-space perpendicular to the facing
   const py = fx * 0.5;
-  shadow(g, 10.5);
 
   // Legs.
   const kneeOut = k * 4;
@@ -219,7 +218,6 @@ export function drawRobot(g, o) {
   const metalDark = big ? '#333b46' : tall ? '#1a1e2b' : '#515d69';
   const joint = '#262d36';
   const bob = o.loop ? Math.sin(o.t * 9) * 0.6 : o.moving ? Math.abs(sw) * 0.8 : 0;
-  shadow(g, big ? 13 : 10.5);
 
   const hipY = (tall ? -24 : big ? -17 : -16) - bob;
   const stride = o.moving ? (big ? 4 : 5) : 0;
