@@ -437,7 +437,7 @@ export function drawCamera(g, o) {
  * which way it last faced so it does not flicker when moving almost straight
  * along an axis. Returns the height drawn, or 0 when there is no such sheet.
  */
-export function drawSheet(g, sheets, base, st, fx, fy, phase, moving) {
+export function drawSheet(g, sheets, base, st, fx, fy, phase, moving, idleBeat = 0) {
   if (st.back === undefined) st.back = fy < 0;
   else if (st.back && fy > 0.15) st.back = false;
   else if (!st.back && fy < -0.15) st.back = true;
@@ -446,14 +446,17 @@ export function drawSheet(g, sheets, base, st, fx, fy, phase, moving) {
   else if (!st.left && fx < -0.15) st.left = true;
   const sh = sheets[`${base}_${st.back ? 'back' : 'front'}`] || sheets[`${base}_front`];
   if (!sh) return 0;
-  const f = sh.n > 1 ? (moving ? ((Math.floor(phase) % sh.n) + sh.n) % sh.n : sh.idle) : 0;
-  const cw = sh.cw * 2;
-  const chh = sh.ch * 2;
+  const gesture = !moving && sh.gesture;
+  const strip = gesture || sh;
+  let frame = sh.idle;
+  if (moving) frame = ((Math.floor(phase) % sh.n) + sh.n) % sh.n;
+  else if (gesture) frame = gesture.frames[idleBeat] ?? 0;
+  const sx = (strip.x || 0) + frame * strip.cw * 2;
   if (st.left) {
     g.save();
     g.scale(-1, 1);
-    g.drawImage(sh.img, f * cw, 0, cw, chh, -sh.cw / 2, -sh.ch + 3, sh.cw, sh.ch);
-    g.restore();
-  } else g.drawImage(sh.img, f * cw, 0, cw, chh, -sh.cw / 2, -sh.ch + 3, sh.cw, sh.ch);
+  }
+  g.drawImage(strip.img, sx, strip.y || 0, strip.cw * 2, sh.ch * 2, -strip.cw / 2, -sh.ch + 3, strip.cw, sh.ch);
+  if (st.left) g.restore();
   return sh.ch;
 }

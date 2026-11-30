@@ -20,13 +20,17 @@ const CONE_RGB = { friendly: '188,193,198', calm: '60,255,160', wary: '255,205,6
 const FIG = 1.3; // figures are drawn a little larger than life so they read
 const FONT = '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace';
 
-// The origin is at the feet. A small change in height lifts the shoulders,
-// while a slower sideways shift puts the figure's weight over the other foot.
-function idlePose(g, time, phase, machine = false) {
-  const beat = time * ((machine ? 1.3 : 1.65) + 0.06 * phase) + phase;
-  const lift = Math.sin(beat) * (machine ? 0.008 : 0.021);
-  const lean = Math.sin(beat * 0.59 + phase) * (machine ? 0.024 : 0.015);
-  g.transform(1, 0, lean, 1 + lift, 0, 0);
+// Each strip starts in a planted rest pose. Let the actor settle after a
+// walk or an action, play its gesture, then leave a quiet interval.
+function idleBeat(anim, time, ready) {
+  if (!ready) {
+    anim.idleSince = null;
+    return 0;
+  }
+  if (anim.idleSince == null || time < anim.idleSince) anim.idleSince = time;
+  const elapsed = time - anim.idleSince - anim.idleDelay;
+  if (elapsed < 0) return 0;
+  return 1 + Math.floor((elapsed % (4.2 + anim.idleDelay)) / 0.15);
 }
 
 export class Renderer {
@@ -611,7 +615,7 @@ export class Renderer {
   unitAnim(id) {
     let a = this.anim.get(id);
     if (!a) {
-      a = { k: 0, idlePhase: (hashStr(id) % 1024) * Math.PI / 512 };
+      a = { k: 0, idleDelay: 0.35 + (hashStr(id) % 1024) / 1024 * 1.8 };
       this.anim.set(id, a);
     }
     return a;
@@ -630,11 +634,11 @@ export class Renderer {
     const base = a.k > 0.5 ? `${who}_sneak` : `${who}_walk`;
     const sheet = this.assets.chars[`${base}_front`];
     shadow(g, sheet ? 13 : 10.5 * FIG);
-    if (!p.moving && !p.action && p.hp > 0 && p.hurtT <= 0) idlePose(g, time, a.idlePhase);
     if (sheet) {
       const bob = act ? Math.sin(time * 14) * 0.8 : 0;
       g.translate(0, bob);
-      a.h = drawSheet(g, this.assets.chars, base, a, f.fx, f.fy, p.walked * (a.k > 0.5 ? 5.2 : 4.4), p.moving);
+      const beat = idleBeat(a, time, !p.moving && !p.action && !p.carrying && !p.cargo && p.hp > 0 && p.hurtT <= 0);
+      a.h = drawSheet(g, this.assets.chars, base, a, f.fx, f.fy, p.walked * (a.k > 0.5 ? 5.2 : 4.4), p.moving, beat);
       if (p.cargo && this.assets.props.gpu_tray) {
         const box = this.assets.props.gpu_tray;
         g.drawImage(box.img, a.left ? -18 : -4, -a.h * 0.53, 23, 16);
@@ -699,16 +703,14 @@ export class Renderer {
       const big = e.kind === 'enforcer';
       shadow(g, sheet ? (big ? 17 : 12) : (big ? 13 : 10.5) * FIG);
       const aiming = e.state === 'alert' && e.sees;
-      if (!e.moving && isActive(e) && !e.disabled && e.state !== 'looped' && e.kind !== 'overseer' && !aiming) {
-        idlePose(g, time, a.idlePhase, !K.human);
-      }
       if (sheet) {
         const tone = e.state === 'dying' ? 'off' : stateTone(e);
-        const hover = e.kind === 'overseer' ? -4 + Math.sin(time * 2.4 + e.x) * 2 : e.state === 'looped' ? Math.sin(time * 9) * 0.8 : 0;
+        const hover = e.kind === 'overseer' ? -4 + (e.moving ? Math.sin(time * 2.4 + e.x) * 2 : 0) : e.state === 'looped' ? Math.sin(time * 9) * 0.8 : 0;
         g.translate(0, hover);
         // Standing still, it faces where it is looking; walking, where it is going.
         const dir = e.moving ? f : l;
-        a.h = drawSheet(g, this.assets.chars, base, a, dir.fx, dir.fy, e.walked * (e.kind === 'enforcer' ? 3.6 : 4.2), e.moving);
+        const beat = idleBeat(a, time, !e.moving && isActive(e) && !e.disabled && e.state !== 'looped' && !aiming);
+        a.h = drawSheet(g, this.assets.chars, base, a, dir.fx, dir.fy, e.walked * (e.kind === 'enforcer' ? 3.6 : 4.2), e.moving, beat);
         // A status light over the head, in the colour of its mood.
         g.shadowColor = STATE_COLOR[tone];
         g.shadowBlur = 8;
@@ -864,8 +866,8 @@ export class Renderer {
         const sheet = q.o.crouch ? 'handler_sneak' : 'handler_walk';
         if (this.assets.chars[sheet + '_front']) {
           const anim = this.unitAnim('handler');
-          if (!q.o.moving) idlePose(g, time, anim.idlePhase);
-          drawSheet(g, this.assets.chars, sheet, anim, dir.fx, dir.fy, h.walked * 4.4, q.o.moving);
+          const beat = idleBeat(anim, time, !q.o.moving);
+          drawSheet(g, this.assets.chars, sheet, anim, dir.fx, dir.fy, h.walked * 4.4, q.o.moving, beat);
         }
         g.restore();
       } else this.drawDevice(g, q.o, time, ui);

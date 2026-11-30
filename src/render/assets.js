@@ -77,11 +77,15 @@ export class Assets {
           .then(tick),
       );
     }
+    const gestures = manifest.idleGestures;
+    const idleImage = gestures ? loadImage(this.base + gestures.src).catch(() => null) : null;
     for (const [name, m] of Object.entries(manifest.chars || {})) {
       jobs.push(
-        loadImage(this.base + m.src)
-          .then((img) => {
-            this.chars[name] = { img, n: m.n, cw: m.cw, ch: m.ch, idle: m.idle || 0 };
+        Promise.all([loadImage(this.base + m.src), idleImage])
+          .then(([img, atlas]) => {
+            const strip = gestures?.strips[name];
+            const gesture = atlas && strip ? { ...strip, img: atlas } : null;
+            this.chars[name] = { img, n: m.n, cw: m.cw, ch: m.ch, idle: m.idle || 0, gesture };
           })
           .catch(() => {})
           .then(tick),
