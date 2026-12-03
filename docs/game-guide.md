@@ -1,0 +1,101 @@
+# Player and developer guide
+
+## Run it
+
+```
+npm run dev        # serves http://localhost:5180
+```
+
+Open http://localhost:5180 for the game and http://localhost:5180/editor.html for the level editor. There is nothing to install or build: the game is plain JavaScript modules and a canvas.
+
+It runs entirely in the browser and needs no backend. Any static file host will serve it (GitHub Pages, Netlify, `python3 -m http.server`); only opening `index.html` straight from disk does not work, because browsers block module scripts there. Progress, quick saves and levels saved from the editor are kept in the browser's own database (IndexedDB).
+
+## Play
+
+You play Eliezer: fedora, trench coat, a pocket of paperclips.
+
+| | |
+|---|---|
+| **click** | walk there, or use what you clicked (a body, a console, a door, a dumpster) |
+| **double-click** | run: fast, and loud |
+| **Space** | crouch: slow, silent, and seen only in the solid part of a view cone |
+| **A** Pull the Plug | walk up to a machine and switch it off. Silent |
+| **S** Paperclip | throw one. Stumblers walk over to collect it; Enforcers turn and look |
+| **D** Nerd-Snipe | leave a datapad. A machine that reaches it stops to read all 660,000 words |
+| **F** EMP Round | knock out a machine or camera at range. Loud. Three per mission |
+| **X** | put down the body you are carrying |
+| **right-click** | cancel a skill; on a machine, pin its view cone |
+| **right-drag / arrows / wheel** | move and zoom the camera; **C** centres it |
+| **F5 / F8** | quick save / quick load |
+| **V  H  Tab  P  M** | all view cones · names of things · fast-forward · pause · sound |
+
+How the machines see: the solid part of a cone sees everything; the striped part sees only a standing figure. Walls block sight, low cover (crates, cars, barriers) hides you when crouched, and crouched in a bush you cannot be seen at all. A cone filling with yellow means you are being noticed: the machine stops and stares until it is sure or you are gone. Bodies that are seen are investigated, so carry them into bushes or dumpsters.
+
+What goes wrong, and how:
+
+- Running is heard five or six tiles away. A machine that hears something walks over and looks all round.
+- An alarm reaches every machine in radio range, and they come already aiming. Being shot slows you, so running through fire does not work. Break line of sight and hide.
+- You cannot leave a mission while the alarm is up.
+- A machine that has seen you cannot be unplugged from the front.
+- Tripping a breaker is noisy: the nearest machines come to look at it.
+- A quick save (F5) survives closing the tab: the mission's briefing offers to continue from it.
+
+| Machine | |
+|---|---|
+| Stumbler | narrow sight, slow to notice, cannot resist a paperclip |
+| Enforcer | sees further, only glances at a paperclip, will walk to a datapad it notices |
+| Overseer | ignores paperclips, and cannot be unplugged unless a datapad has stunned it |
+| Camera | no plug to pull: cut its power at a breaker or console, or spend an EMP round |
+
+## Missions
+
+Each mission takes its setting, and its title, from a section of one of three documents.
+
+1. **Stumbling Agents** (*AI 2027*, Mid 2025): copy the Spec from an OpenBrain annex guarded by the first, clumsy generation of agents. The tutorial.
+2. **Racing to the Trillion-Dollar Cluster** (*Situational Awareness*, IIIa): a datacentre campus in a pine valley takes all its power through one substation. Trip three breakers.
+3. **Covert AI Projects** (*AI 2040: Plan A*, supplement): a riverside "smelter" with no plume is hiding a server hall. Read the chip serials and get out.
+
+More are listed in the menu as not built yet (`levels/index.json`, `upcoming`).
+
+![Mission 2](trillion-dollar-cluster.png)
+
+## The level editor
+
+`/editor.html` edits the same JSON the game loads, drawn by the game's own renderer.
+
+- **Paint, Rect, Fill, Erase, Pick** for ground and things (walls, crates, trees, cars...). Alt-click picks the tile under the cursor; Alt with Rect draws only the outline.
+- **Entities**: player start, the four machines, doors, consoles, breakers, dumpsters, pickups and zones. Click to place, drag to move (Shift for off-grid), **F** to face the cursor, **W** then clicks to lay a patrol route, Delete to remove. The panel on the right edits everything else, including the mission text and objectives.
+- **Checks** run as you edit: unknown tiles, things standing in walls, routes that cannot be walked, goals that cannot be reached.
+- **Save** keeps the level in this browser, and the game's menu lists it. Saving a built-in level makes your own copy of it, which the game then uses; **Revert** goes back to the original.
+- **Export** downloads the level as a `.json` file and **Import** opens one, which is how a level moves between browsers or into the project.
+- **Play** opens the level as it is now in the game, saved or not.
+- Under `npm run dev` there is also **To project**, which writes `levels/<id>.json` into the folder so it can be committed.
+
+![The editor](editor.png)
+
+## For developers
+
+```
+npm test                               # rules of the simulation, a scripted win of every level, and a fuzz test
+node tools/play.mjs new stumbling-agents       # play a few orders at a time from the terminal ...
+node tools/play.mjs "sneak 9.5 21.5; plug e1"  # ... (node tools/play.mjs legend explains it)
+npm run level -- check                 # validate every level
+npm run level -- map stumbling-agents  # draw a level as text, with view cones
+npm run sim -- stumbling-agents --script=walk --events   # play a level headless
+node tools/shot.mjs out.png "level=covert-ai-projects&script=walk&warp=150&freeze=1"   # screenshot a moment
+node tools/probe.mjs "level=stumbling-agents" --eval="RTT.renderer.frameMs"            # measure, or drive, a live page
+python3 tools/assets.py                # rebuild assets/ from assets/raw
+```
+
+- `src/sim` is the game with no screen: deterministic, fixed 60 Hz, state is plain JSON (which is all a quick save is). It runs unchanged in Node.
+- `src/render` draws it on a 2D canvas: the ground is painted once into cached chunks (blended terrain, shadows, light pools); walls and buildings are textures mapped onto exact isometric boxes; everything standing is depth-sorted with the figures each frame. About 1 ms of drawing per frame at retina resolution.
+- `src/game` is the page: input, HUD, sound (synthesised, no files), menus. `src/editor` is the editor.
+- `levels/<id>.json` is a level; `levels/<id>.walk.js` is a script that plays it to a win without being seen, which the tests run. The same script plays in the browser with `?script=walk`.
+- `tools/play.mjs` is the game with a pause between every decision, for playtesting without a screen; `http://localhost:5180/?watch=<session>` shows such a session in the browser as it is played.
+- The art in `assets/` was generated (textures, props, character sheets, illustrations) and processed by `tools/assets.py`. Without it the game falls back to drawn stand-ins.
+
+See `CLAUDE.md` for the working notes.
+
+## Credits and disclaimer
+
+An affectionate parody. Nobody depicted or cited is involved with this project or endorses it. The missions paraphrase ideas from *AI 2027* and *AI 2040: Plan A* (AI Futures Project) and *Situational Awareness* (Leopold Aschenbrenner); go and read the originals.
